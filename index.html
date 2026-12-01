@@ -37,12 +37,19 @@
   .toggle button { flex:1; padding:11px; background:var(--card); color:var(--muted); border:none; font-size:15px; font-weight:600; }
   .toggle button.on { background:#e8e8ec; color:#0c0c0e; }
 
-  /* Сетка роликов */
+  /* Полосочки: группы и ролики списком */
   .vgrid { display:flex; flex-direction:column; gap:8px; }
-  .vcard { display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; cursor:pointer; min-height:86px; }
+  .vcard { display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; cursor:pointer; min-height:52px; }
   .vcard:hover { border-color:#3a3a42; }
   .vt-row { display:flex; align-items:center; justify-content:space-between; gap:6px; }
   .vcard .vt { flex:1; min-width:0; font-size:16px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .view-toggle { display:flex; border-radius:10px; overflow:hidden; border:1px solid var(--line); margin:-8px 0 12px; max-width:220px; }
+  .view-toggle button { flex:1; padding:7px 10px; background:var(--card); color:var(--muted); border:none; font-size:13px; font-weight:600; }
+  .view-toggle button.on { background:#e8e8ec; color:#0c0c0e; }
+  .archive-row { border-style:dashed; }
+  .archive-row.drag-over { border-color:var(--red) !important; }
+  .group-label { color:var(--muted); font-size:12px; margin-left:6px; }
+  .checks { margin-top:0; }
   .rbtn { flex:none; background:transparent; border:none; color:var(--muted); font-size:15px; padding:2px 6px; border-radius:6px; }
   .rbtn:hover { color:var(--fg); background:#2a2a2e; }
   .badge { align-self:flex-start; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; }
@@ -238,11 +245,10 @@
     ];
   }
   function empty() { return { clients: [], groups: [], videos: [], contentTypes: defaultContentTypes() }; }
-  function load() {
-    var s;
-    try { s = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { s = null; }
+  function normalizeState(s) {
     if (!s || !s.clients) return empty();
     s.groups = s.groups || [];
+    s.videos = s.videos || [];
     s.contentTypes = (s.contentTypes && s.contentTypes.length) ? s.contentTypes : defaultContentTypes();
     s.contentTypes.forEach(function (t) { if (t.color === '#8e8e93') t.color = '#ff6482'; });
     s.videos.forEach(function (v) {
@@ -254,6 +260,11 @@
       (v.script || []).forEach(function (r) { if (r.collapsed === undefined) r.collapsed = true; });
     });
     return s;
+  }
+  function load() {
+    var s;
+    try { s = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { s = null; }
+    return normalizeState(s);
   }
   // --- отмена / повтор ---
   var undoStack = [], redoStack = [], lastSaved = '', pendingUndo = null, undoTimer = null;
@@ -306,12 +317,31 @@
     persist(); render(); updateUndoButtons();
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function base64UrlEncode(str) {
+    var b64 = btoa(unescape(encodeURIComponent(str)));
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function base64UrlDecode(str) {
+    var b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    return decodeURIComponent(escape(atob(b64)));
+  }
+  function shareUrl() {
+    var base = location.href.split('#')[0].split('?')[0];
+    return base + '#data=' + base64UrlEncode(JSON.stringify(state));
+  }
+  function readSharedState() {
+    if (!location.hash || location.hash.indexOf('#data=') !== 0) return null;
+    try { return normalizeState(JSON.parse(base64UrlDecode(location.hash.slice(6)))); } catch (e) { return null; }
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function findClient(id) { return state.clients.filter(function (c) { return c.id === id; })[0]; }
   function findVideo(id) { return state.videos.filter(function (v) { return v.id === id; })[0]; }
   function findGroup(id) { return state.groups.filter(function (g) { return g.id === id; })[0]; }
+  function archiveGroup(id) { var g = findGroup(id); if (g) g.archived = true; }
+  function unarchiveGroup(id) { var g = findGroup(id); if (g) g.archived = false; }
   function ctypeOf(id) { return state.contentTypes.filter(function (t) { return t.id === id; })[0] || null; }
   var IMG_TOTAL_MAX = 3 * 1024 * 1024;
   function lastBackupStr() {
@@ -344,6 +374,11 @@
   }
   function matchQ(s) { return !currentQuery || (s || '').toLowerCase().indexOf(currentQuery) !== -1; }
   function isOn(k) { return sortKeys.indexOf(k) !== -1; }
+  function pressSort(k) {
+    var idx = sortKeys.indexOf(k);
+    if (idx !== -1) sortKeys.splice(idx, 1);
+    sortKeys.unshift(k);
+  }
   function cmpMatch(a, b, k) {
     var ma, mb;
     if (k === 'idea' || k === 'planned' || k === 'done' || k === 'published') {
@@ -400,11 +435,12 @@
   });
   lightbox.addEventListener('click', function () { lightbox.style.display = 'none'; });
 
-  var state = load();
+  var state = readSharedState() || load();
   var lastSaved = JSON.stringify(state);
   var route = { screen: 'home' };
   var currentOrientation = 'v';
   var currentTab = 'script';
+  var viewMode = 'groups';
   var sortKeys = [];
   var selectMode = false;
   var selected = [];
@@ -413,6 +449,7 @@
   function render() {
     if (route.screen === 'home') renderHome();
     else if (route.screen === 'client') renderClient();
+    else if (route.screen === 'archive') renderArchive();
     else if (route.screen === 'group') renderGroup();
     else if (route.screen === 'video') renderVideo();
   }
@@ -446,7 +483,7 @@
       });
       h += '</div>';
     }
-    h += '<div class="footer"><button class="btn btn-ghost" data-action="exportData">Сохранить в файл</button><button class="btn btn-ghost" data-action="importData">Загрузить из файла</button></div>';
+    h += '<div class="footer"><button class="btn btn-ghost" data-action="exportData">Сохранить в файл</button><button class="btn btn-ghost" data-action="importData">Загрузить из файла</button><button class="btn btn-ghost" data-action="shareLink">Поделиться ссылкой</button></div>';
     h += '<div class="footer-note">Облако/бэкенд (~1000 ₽/год) пока не сделан. Лучше сохранять файл каждый вечер.<br>Последний бэкап: ' + lastBackupStr() + '</div>';
     app.innerHTML = h;
   }
@@ -456,14 +493,37 @@
     if (!c) { route = { screen: 'home' }; render(); return; }
     var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + c.id + '" title="Переименовать">' + esc(c.name) + '</div><button class="btn btn-add" data-action="addGroup">+ группа</button></div>';
     var groups = state.groups.filter(function (g) { return g.clientId === c.id; });
+    var activeGroups = groups.filter(function (g) { return !g.archived; });
+    var archivedGroups = groups.filter(function (g) { return g.archived; });
+    h += '<div class="view-toggle">'
+      + '<button class="' + (viewMode === 'groups' ? 'on' : '') + '" data-action="setViewMode" data-view="groups">Группы</button>'
+      + '<button class="' + (viewMode === 'videos' ? 'on' : '') + '" data-action="setViewMode" data-view="videos">Ролики</button>'
+      + '</div>';
     h += '<div class="sumline">';
     state.contentTypes.forEach(function (t) {
-      var cnt = groups.filter(function (g) { return g.ctype === t.id; }).length;
+      var cnt = activeGroups.filter(function (g) { return g.ctype === t.id; }).length;
       h += '<button class="ct-chip' + (isOn('ctype:' + t.id) ? ' on' : '') + '" data-action="sortBy" data-s="ctype:' + t.id + '" style="border-color:' + t.color + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + ' ' + cnt + '</button>'
         + '<button class="ct-edit" data-action="renameCtype" data-ct="' + t.id + '" title="Переименовать">✎</button>';
     });
     h += '</div>';
-    if (sortKeys.length) h += '<div class="selbar"><button class="sortbtn" data-action="sortReset" title="Сбросить сортировку">сброс сортировки</button></div>';
+
+    if (viewMode === 'videos') {
+      var activeIds = activeGroups.map(function (g) { return g.id; });
+      var videos = state.videos.filter(function (v) { return v.clientId === c.id && activeIds.indexOf(v.groupId) !== -1; });
+      var shownVideos = sortedVideos(videos.filter(function (v) { return matchQ(v.title) || matchQ(v.plot); }));
+      if (!videos.length) {
+        h += '<div class="empty">Пока нет роликов. Нажми «+ ролик» в группе.</div>';
+      } else if (!shownVideos.length) {
+        h += '<div class="empty">Ничего не найдено.</div>';
+      } else {
+        h += '<div class="vgrid">';
+        shownVideos.forEach(function (v) { h += renderVideoRow(v, { showGroup: true, draggable: false }); });
+        h += '</div>';
+      }
+      app.innerHTML = h;
+      return;
+    }
+
     h += '<div class="selbar"><button class="btn btn-ghost" data-action="toggleSelect">' + (selectMode ? '✓ выбор включён' : 'выбрать группы') + '</button>';
     if (selectMode) {
       h += '<span class="selhint">тапни группы, выделено: ' + selected.length + '</span>';
@@ -474,34 +534,78 @@
       h += '<button class="btn btn-ghost" data-action="toggleSelect">готово</button>';
     }
     h += '</div>';
-    var shownGroups = sortedGroups(groups.filter(function (g) { return matchQ(g.name); }));
+
+    var shownGroups = sortedGroups(activeGroups.filter(function (g) { return matchQ(g.name); }));
+    h += '<div class="vgrid">';
+    h += '<div class="vcard groupcard archive-row" data-action="openArchive" data-drag="archive" data-id="__archive__">'
+      + '<div class="vt-row"><span class="vt">Архив</span><span class="gcount">' + archivedGroups.length + '</span></div>'
+      + '</div>';
     if (!groups.length) {
       h += '<div class="empty">Пока нет групп. Нажми «+ группа».</div>';
-    } else if (!shownGroups.length) {
+    } else if (!shownGroups.length && activeGroups.length) {
       h += '<div class="empty">Ничего не найдено.</div>';
     } else {
+      shownGroups.forEach(function (g) { h += renderGroupRow(g); });
+    }
+    h += '</div>';
+    app.innerHTML = h;
+  }
+
+  function renderGroupRow(g) {
+    var vids = state.videos.filter(function (v) { return v.groupId === g.id; });
+    var idea = vids.filter(function (v) { return v.idea; }).length;
+    var plan = vids.filter(function (v) { return v.planned; }).length;
+    var done = vids.filter(function (v) { return v.done; }).length;
+    var pub = vids.filter(function (v) { return v.published; }).length;
+    var ct = g.ctype ? ctypeOf(g.ctype) : null;
+    var sel = selected.indexOf(g.id) !== -1;
+    return '<div class="vcard groupcard' + (sel ? ' selected' : '') + '" data-action="openGroup" data-drag="group" data-id="' + g.id + '"' + (ct ? ' style="border-color:' + ct.color + '"' : '') + '>'
+      + '<div class="vt-row"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span><span class="vt">' + esc(g.name) + '</span>' + '<button class="rbtn" data-action="renameGroupInline" data-id="' + g.id + '" title="Переименовать">✎</button></div>'
+      + '<div class="grow"><span class="gstats">'
+      + '<span class="gstat idea" title="Идея">' + idea + '</span>'
+      + '<span class="gstat plan" title="План">' + plan + '</span>'
+      + '<span class="gstat done" title="Сделано">' + done + '</span>'
+      + '<span class="gstat pub" title="Выложено">' + pub + '</span>'
+      + '</span><button class="btn-del" data-action="deleteGroup" data-id="' + g.id + '" title="Удалить группу">✕</button></div>'
+      + '</div>';
+  }
+
+  function renderArchive() {
+    var c = findClient(route.clientId);
+    if (!c) { route = { screen: 'home' }; render(); return; }
+    var archived = state.groups.filter(function (g) { return g.clientId === c.id && g.archived; });
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backClient">← Назад</button><div class="title">Архив</div></div>';
+    if (!archived.length) {
+      h += '<div class="empty">Архив пуст.</div>';
+    } else {
       h += '<div class="vgrid">';
-      shownGroups.forEach(function (g) {
-        var vids = state.videos.filter(function (v) { return v.groupId === g.id; });
-        var idea = vids.filter(function (v) { return v.idea; }).length;
-        var plan = vids.filter(function (v) { return v.planned; }).length;
-        var done = vids.filter(function (v) { return v.done; }).length;
-        var pub = vids.filter(function (v) { return v.published; }).length;
-        var ct = g.ctype ? ctypeOf(g.ctype) : null;
-        var sel = selected.indexOf(g.id) !== -1;
-        h += '<div class="vcard groupcard' + (sel ? ' selected' : '') + '" data-action="openGroup" data-drag="group" data-id="' + g.id + '"' + (ct ? ' style="border-color:' + ct.color + '"' : '') + '>'
-          + '<div class="vt-row"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span><span class="vt">' + esc(g.name) + '</span>' + '<button class="rbtn" data-action="renameGroupInline" data-id="' + g.id + '" title="Переименовать">✎</button></div>'
-          + '<div class="grow"><span class="gstats">'
-          + '<span class="gstat idea" title="Идея">' + idea + '</span>'
-          + '<span class="gstat plan" title="План">' + plan + '</span>'
-          + '<span class="gstat done" title="Сделано">' + done + '</span>'
-          + '<span class="gstat pub" title="Выложено">' + pub + '</span>'
-          + '</span><button class="btn-del" data-action="deleteGroup" data-id="' + g.id + '" title="Удалить группу">✕</button></div>'
-          + '</div>';
-      });
+      archived.forEach(function (g) { h += renderGroupRow(g); });
       h += '</div>';
     }
     app.innerHTML = h;
+  }
+
+  function renderVideoRow(v, opts) {
+    opts = opts || {};
+    var ct = v.ctype ? ctypeOf(v.ctype) : null;
+    var sel = selected.indexOf(v.id) !== -1;
+    var drag = opts.draggable ? ' data-drag="video"' : '';
+    var groupName = '';
+    if (opts.showGroup) {
+      var g = findGroup(v.groupId);
+      groupName = '<span class="group-label">' + esc(g ? g.name : 'Общее') + '</span>';
+    }
+    return '<div class="vcard' + (sel ? ' selected' : '') + '" data-action="openVideo" data-id="' + v.id + '"' + drag + (ct ? ' style="border-color:' + ct.color + '"' : '') + '>'
+      + '<div class="vt-row"><span class="vt">' + esc(v.title || 'Без названия') + '</span>' + groupName + '<button class="rbtn" data-action="renameVideoInline" data-id="' + v.id + '" title="Переименовать">✎</button></div>'
+      + '<div class="checks">'
+      + '<label class="chk idea" title="Идея"><input type="checkbox" data-bind="idea" data-id="' + v.id + '"' + (v.idea ? ' checked' : '') + '></label>'
+      + '<label class="chk plan" title="План"><input type="checkbox" data-bind="planned" data-id="' + v.id + '"' + (v.planned ? ' checked' : '') + '></label>'
+      + '<label class="chk done" title="Сделан"><input type="checkbox" data-bind="done" data-id="' + v.id + '"' + (v.done ? ' checked' : '') + '></label>'
+      + '<label class="chk pub" title="Выложен"><input type="checkbox" data-bind="published" data-id="' + v.id + '"' + (v.published ? ' checked' : '') + '></label>'
+      + '<button class="prio-btn' + (v.priority ? ' on' : '') + '" data-action="togglePrio" data-id="' + v.id + '" title="Высокий приоритет">⚠</button>'
+      + (opts.draggable ? '<span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span>' : '')
+      + '</div>'
+      + '</div>';
   }
 
   function renderGroup() {
@@ -522,7 +626,6 @@
       + '<button class="sortbtn plan' + (isOn('planned') ? ' on' : '') + '" data-action="sortBy" data-s="planned">план ' + plan + '</button>'
       + '<button class="sortbtn done' + (isOn('done') ? ' on' : '') + '" data-action="sortBy" data-s="done">сделано ' + done + '</button>'
       + '<button class="sortbtn pub' + (isOn('published') ? ' on' : '') + '" data-action="sortBy" data-s="published">выложено ' + pub + '</button>'
-      + (sortKeys.length ? '<button class="sortbtn" data-action="sortReset" title="Сбросить сортировку">сброс</button>' : '')
       + '</div>';
     h += '<div class="sumline">';
     state.contentTypes.forEach(function (t) {
@@ -548,20 +651,7 @@
       h += '<div class="empty">Ничего не найдено.</div>';
     } else {
       h += '<div class="vgrid">';
-      shown.forEach(function (v) {
-        var ct = v.ctype ? ctypeOf(v.ctype) : null;
-        var sel = selected.indexOf(v.id) !== -1;
-        h += '<div class="vcard' + (sel ? ' selected' : '') + '" data-action="openVideo" data-drag="video" data-id="' + v.id + '"' + (ct ? ' style="border-color:' + ct.color + '"' : '') + '>'
-          + '<div class="vt-row"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span><span class="vt">' + esc(v.title || 'Без названия') + '</span>' + '<button class="rbtn" data-action="renameVideoInline" data-id="' + v.id + '" title="Переименовать">✎</button></div>'
-          + '<div class="checks">'
-          + '<label class="chk idea" title="Идея"><input type="checkbox" data-bind="idea" data-id="' + v.id + '"' + (v.idea ? ' checked' : '') + '></label>'
-          + '<label class="chk plan" title="План"><input type="checkbox" data-bind="planned" data-id="' + v.id + '"' + (v.planned ? ' checked' : '') + '></label>'
-          + '<label class="chk done" title="Сделан"><input type="checkbox" data-bind="done" data-id="' + v.id + '"' + (v.done ? ' checked' : '') + '></label>'
-          + '<label class="chk pub" title="Выложен"><input type="checkbox" data-bind="published" data-id="' + v.id + '"' + (v.published ? ' checked' : '') + '></label>'
-          + '<button class="prio-btn' + (v.priority ? ' on' : '') + '" data-action="togglePrio" data-id="' + v.id + '" title="Высокий приоритет">⚠</button>'
-          + '</div>'
-          + '</div>';
-      });
+      shown.forEach(function (v) { h += renderVideoRow(v, { draggable: true }); });
       h += '</div>';
     }
     app.innerHTML = h;
@@ -676,6 +766,8 @@
     }
     else if (a === 'openClient') { clearSearch(); route = { screen: 'client', clientId: btn.dataset.id }; render(); }
     else if (a === 'backHome') { clearSearch(); route = { screen: 'home' }; render(); }
+    else if (a === 'setViewMode') { viewMode = btn.dataset.view === 'videos' ? 'videos' : 'groups'; render(); }
+    else if (a === 'openArchive') { clearSearch(); route = { screen: 'archive', clientId: route.clientId }; render(); }
     else if (a === 'setOrient') { currentOrientation = btn.dataset.o; render(); }
     else if (a === 'addGroup') {
       showModal({ title: 'Новая группа', input: true, placeholder: 'Название (объект, тема…)', okLabel: 'Добавить', onOk: function (name) {
@@ -717,7 +809,8 @@
     }
     else if (a === 'openVideo') {
       if (selectMode) { toggleSelected(btn.dataset.id); render(); return; }
-      clearSearch(); route = { screen: 'video', videoId: btn.dataset.id }; currentTab = 'script'; render();
+      var v = findVideo(btn.dataset.id);
+      clearSearch(); route = { screen: 'video', videoId: btn.dataset.id, clientId: v ? v.clientId : route.clientId }; currentTab = 'script'; render();
     }
     else if (a === 'backClient') { clearSearch(); route = { screen: 'client', clientId: route.clientId }; render(); }
     else if (a === 'backGroup') {
@@ -750,12 +843,9 @@
     }
     else if (a === 'setTab') { currentTab = btn.dataset.t; render(); }
     else if (a === 'sortBy') {
-      var k = btn.dataset.s;
-      var idx = sortKeys.indexOf(k);
-      if (idx === -1) sortKeys.push(k); else sortKeys.splice(idx, 1);
+      pressSort(btn.dataset.s);
       render();
     }
-    else if (a === 'sortReset') { sortKeys = []; render(); }
     else if (a === 'togglePrio') {
       var v = findVideo(btn.dataset.id);
       if (!v) return;
@@ -881,6 +971,11 @@
       render();
     }
     else if (a === 'importData') { importInput.click(); }
+    else if (a === 'shareLink') {
+      var url = shareUrl();
+      try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
+      showModal({ title: 'Поделиться ссылкой', input: true, value: url, okLabel: 'OK', cancelable: false });
+    }
   });
 
   app.addEventListener('input', function (e) {
@@ -943,8 +1038,8 @@
     arr.splice(to, 0, item);
   }
   function reorderGroups(clientId, dragId, targetId) {
-    var mine = state.groups.filter(function (g) { return g.clientId === clientId; });
-    var others = state.groups.filter(function (g) { return g.clientId !== clientId; });
+    var mine = state.groups.filter(function (g) { return g.clientId === clientId && !g.archived; });
+    var others = state.groups.filter(function (g) { return g.clientId !== clientId || g.archived; });
     reorderList(mine, dragId, targetId);
     state.groups = others.concat(mine);
   }
@@ -977,7 +1072,8 @@
   app.addEventListener('dragover', function (e) {
     if (!dragInfo) return;
     var card = e.target.closest('[data-drag]');
-    if (!card || card.dataset.drag !== dragInfo.type) return;
+    var isArchiveTarget = card && card.dataset.drag === 'archive' && dragInfo.type === 'group';
+    if (!card || (card.dataset.drag !== dragInfo.type && !isArchiveTarget)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     card.classList.add('drag-over');
@@ -989,9 +1085,14 @@
   app.addEventListener('drop', function (e) {
     var card = e.target.closest('[data-drag]');
     document.querySelectorAll('.drag-over').forEach(function (el) { el.classList.remove('drag-over'); });
-    if (!card || !dragInfo || card.dataset.drag !== dragInfo.type) { dragInfo = null; return; }
+    if (!card || !dragInfo) { dragInfo = null; return; }
+    var isArchiveTarget = card.dataset.drag === 'archive' && dragInfo.type === 'group';
+    if (card.dataset.drag !== dragInfo.type && !isArchiveTarget) { dragInfo = null; return; }
     e.preventDefault();
-    if (card.dataset.id !== dragInfo.id) {
+    if (isArchiveTarget) {
+      archiveGroup(dragInfo.id);
+      save(); render();
+    } else if (card.dataset.id !== dragInfo.id) {
       applyReorder(dragInfo.type, dragInfo.id, card.dataset.id);
       save(); render();
     }
@@ -1007,7 +1108,11 @@
   function showCtxMenu(x, y, type, id) {
     var currentClientId = (type === 'group') ? (findGroup(id) ? findGroup(id).clientId : null) : (findVideo(id) ? findVideo(id).clientId : null);
     var others = state.clients.filter(function (c) { return c.id !== currentClientId; });
-    var h = '<div class="ctx-title">Переместить к клиенту:</div>';
+    var h = '';
+    if (type === 'group' && findGroup(id) && findGroup(id).archived) {
+      h += '<div class="ctx-item" data-action="unarchiveGroup" data-id="' + id + '">Удалить из архива</div>';
+    }
+    h += '<div class="ctx-title">Переместить к клиенту:</div>';
     if (!others.length) h += '<div class="ctx-item muted">нет других клиентов</div>';
     others.forEach(function (c) {
       if (type === 'video') {
@@ -1056,8 +1161,12 @@
   });
   ctxMenu.addEventListener('click', function (e) {
     var item = e.target.closest('[data-action="moveItem"]');
+    var unarch = e.target.closest('[data-action="unarchiveGroup"]');
     if (item) {
       moveToClient(item.dataset.type, item.dataset.id, item.dataset.client, item.dataset.group);
+      save(); render();
+    } else if (unarch) {
+      unarchiveGroup(unarch.dataset.id);
       save(); render();
     }
     hideCtxMenu();
