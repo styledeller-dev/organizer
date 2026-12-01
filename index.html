@@ -38,7 +38,7 @@
   .toggle button.on { background:#e8e8ec; color:#0c0c0e; }
 
   /* Сетка роликов */
-  .vgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+  .vgrid { display:flex; flex-direction:column; gap:8px; }
   .vcard { display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; cursor:pointer; min-height:86px; }
   .vcard:hover { border-color:#3a3a42; }
   .vt-row { display:flex; align-items:center; justify-content:space-between; gap:6px; }
@@ -336,6 +336,12 @@
     if (i === -1) selected.push(id); else selected.splice(i, 1);
   }
   function isHttpUrl(s) { s = (s || '').trim(); return /^https?:\/\//i.test(s); }
+  function normalizeUrl(s) {
+    s = (s || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    return 'https://' + s;
+  }
   function matchQ(s) { return !currentQuery || (s || '').toLowerCase().indexOf(currentQuery) !== -1; }
   function isOn(k) { return sortKeys.indexOf(k) !== -1; }
   function cmpMatch(a, b, k) {
@@ -569,7 +575,7 @@
     h += '<div class="plot-box"><label>Сюжет</label><textarea data-bind="plot" data-id="' + v.id + '" placeholder="О чём ролик в двух словах…">' + esc(v.plot || '') + '</textarea></div>';
 
     h += '<div class="plot-box ref-box"><label>Референс</label><input data-bind="reference" data-id="' + v.id + '" value="' + esc(v.reference || '') + '" placeholder="Ссылка на видео-референс…">'
-      + (isHttpUrl(v.reference) ? '<a class="ref-link" href="' + esc(v.reference) + '" target="_blank" rel="noopener">' + esc(v.reference) + '</a>' : '')
+      + (normalizeUrl(v.reference) ? '<a class="ref-link" href="' + esc(normalizeUrl(v.reference)) + '" target="_blank" rel="noopener">' + esc(v.reference) + '</a>' : '')
       + '</div>';
 
     h += '<div class="tabs">'
@@ -899,6 +905,7 @@
 
   app.addEventListener('change', function (e) {
     var el = e.target;
+    if (el.dataset.bind === 'reference') { render(); return; }
     if (el.tagName !== 'INPUT' || el.type !== 'checkbox') return;
     var v = findVideo(el.dataset.id);
     if (!v) return;
