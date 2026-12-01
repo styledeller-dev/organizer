@@ -159,10 +159,12 @@
   .title.clickable:hover { text-decoration:underline; }
 
   .script-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:start; }
-  .script-mode-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+  .script-mode-grid { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
   .script-mode { background:var(--card); color:var(--muted); border:1px solid var(--line); border-radius:12px; padding:14px; font-weight:600; }
   .script-mode.on { background:#e8e8ec; color:#0c0c0e; }
   .script-photo img { display:block; width:100%; height:auto; border-radius:10px; }
+  .pdf-name { font-weight:600; margin-bottom:8px; word-break:break-all; }
+  .pdf-viewer { width:100%; height:70vh; border:1px solid var(--line); border-radius:10px; background:#fff; }
   .constructor-wrap { overflow-x:auto; }
   .constructor-table { width:100%; border-collapse:collapse; table-layout:fixed; background:var(--card); }
   .constructor-table th, .constructor-table td { border:1px solid var(--line); padding:4px; vertical-align:top; text-align:left; }
@@ -242,6 +244,7 @@
 </div>
 <input type="file" id="importInput" accept=".json" style="display:none">
 <input type="file" id="imgInput" accept="image/*" style="display:none">
+<input type="file" id="pdfInput" accept="application/pdf,.pdf" style="display:none">
 <div id="lightbox" style="display:none;"><img id="lightboxImg" src="" alt=""></div>
 <div id="ctxmenu" class="ctxmenu"></div>
 <script>
@@ -257,6 +260,7 @@
   var modalCancel = document.getElementById('modalCancel');
   var modalCb = null;
   var imgInput = document.getElementById('imgInput');
+  var pdfInput = document.getElementById('pdfInput');
   var pendingImage = null;
   var lightbox = document.getElementById('lightbox');
   var lightboxImg = document.getElementById('lightboxImg');
@@ -959,9 +963,12 @@
         + '<button class="script-mode' + (scriptMode === 'photo' ? ' on' : '') + '" data-action="setScriptMode" data-mode="photo">вставить фотку</button>'
         + '<button class="script-mode' + (scriptMode === 'manual' ? ' on' : '') + '" data-action="setScriptMode" data-mode="manual">писать вручную</button>'
         + '<button class="script-mode' + (scriptMode === 'constructor' ? ' on' : '') + '" data-action="setScriptMode" data-mode="constructor">конструктор сценария</button>'
+        + '<button class="script-mode' + (scriptMode === 'pdf' ? ' on' : '') + '" data-action="setScriptMode" data-mode="pdf">вставить PDF</button>'
         + '</div>';
       if (scriptMode === 'photo') {
-        h += '<div class="plot-box script-photo">' + (v.scriptImage ? '<img src="' + esc(v.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ вставить фотку сценария</button>') + '</div>';
+        h += '<div class="plot-box script-photo">' + (v.scriptImage ? '<img src="' + esc(v.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
+      } else if (scriptMode === 'pdf') {
+        h += '<div class="plot-box script-pdf">' + (v.scriptPdf ? '<div class="pdf-name">' + esc(v.scriptPdfName || 'Сценарий.pdf') + '</div><iframe class="pdf-viewer" src="' + esc(v.scriptPdf) + '" title="' + esc(v.scriptPdfName || 'Сценарий PDF') + '"></iframe><button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
       } else if (scriptMode === 'constructor') {
         var cr = ensureConstructorRows(v);
         h += '<div class="constructor-wrap"><table class="constructor-table"><thead><tr><th>номер</th><th>локация</th><th>план</th><th>что в кадре</th><th>звук</th><th>допы</th></tr></thead><tbody>';
@@ -1282,6 +1289,8 @@
     }
     else if (a === 'addScriptPhoto') { pendingImage = { videoId: findVideo(route.videoId) ? findVideo(route.videoId).id : '', kind: 'scriptPhoto' }; imgInput.click(); }
     else if (a === 'delScriptPhoto') { var v = findVideo(route.videoId); if (v) { v.scriptImage = ''; save(); render(); } }
+    else if (a === 'addScriptPdf') { pdfInput.click(); }
+    else if (a === 'delScriptPdf') { var v = findVideo(route.videoId); if (v) { v.scriptPdf = ''; v.scriptPdfName = ''; save(); render(); } }
     else if (a === 'addScriptImg') {
       pendingImage = { videoId: btn.dataset.id, rowId: btn.dataset.row, script: true };
       imgInput.click();
@@ -1631,6 +1640,27 @@
     imgInput.value = '';
     processImageFile(file, target);
   });
+
+  pdfInput.addEventListener('change', function () {
+    var file = pdfInput.files[0];
+    pdfInput.value = '';
+    processPdfFile(file);
+  });
+
+  function processPdfFile(file) {
+    if (!file) return;
+    if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) { showModal({ title: 'Ошибка', msg: 'Нужен PDF-файл.', cancelable: false }); return; }
+    var v = findVideo(route.videoId); if (!v) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      v.scriptPdf = reader.result;
+      v.scriptPdfName = file.name;
+      v.scriptMode = 'pdf';
+      save(); render();
+    };
+    reader.onerror = function () { showModal({ title: 'Ошибка', msg: 'Не удалось прочитать PDF.', cancelable: false }); };
+    reader.readAsDataURL(file);
+  }
 
   // Ctrl-V: вставить картинку из буфера
   function newFrameTarget() {

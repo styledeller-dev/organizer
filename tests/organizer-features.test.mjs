@@ -59,6 +59,16 @@ test('refs: separate top-level folder, + client, + ref item fields', () => {
   assert.ok(html.includes('Наша адаптация'));
 });
 
+test('scenario PDF: separate mode, pdf input, embedded viewer, remove PDF', () => {
+  const html = readFileSync(new URL('../organizer.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('data-mode="pdf"'));
+  assert.ok(html.includes('id="pdfInput" accept="application/pdf,.pdf"'));
+  assert.ok(html.includes('data-action="addScriptPdf"'));
+  assert.ok(html.includes('data-action="delScriptPdf"'));
+  assert.ok(html.includes('class="pdf-viewer"'));
+  assert.ok(html.includes('readAsDataURL'));
+});
+
 test('scenario constructor: 6 columns incl plan, OK converts rows to frames with notes', () => {
   const api = load(['constructorRowsToScript'], 'function uid(){ return "id" + Math.random(); }');
   const rows = [
