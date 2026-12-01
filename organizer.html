@@ -105,6 +105,12 @@
   .ref-box input:focus { border-color:var(--red); }
   .ref-link { display:block; margin-top:8px; font-size:12px; color:var(--red); word-break:break-all; text-decoration:none; }
   .ref-link:hover { text-decoration:underline; }
+  .ref-item label { display:block; font-size:11px; color:var(--muted); margin:8px 0 4px; }
+  .ref-item input, .ref-item textarea, .ref-item select { width:100%; background:#101014; border:1px solid var(--line); border-radius:8px; color:var(--fg); padding:8px; outline:none; font-size:14px; }
+  .ref-item textarea { resize:vertical; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .ref-url-input { margin-top:4px; }
+  .ref-link-long { display:block; word-break:break-all; overflow-wrap:anywhere; }
+  .ref-stat { font-weight:700; margin-bottom:4px; }
 
   .tabs { display:flex; border-radius:12px; overflow:hidden; border:1px solid var(--line); margin-bottom:14px; }
   .tabs button { flex:1; padding:11px; background:var(--card); color:var(--muted); border:none; font-size:15px; font-weight:600; }
@@ -267,6 +273,8 @@
     if (!s.clients.length) return empty();
     s.groups = Array.isArray(s.groups) ? s.groups.filter(function (g) { return g && typeof g === 'object' && typeof g.id === 'string'; }) : [];
     s.videos = Array.isArray(s.videos) ? s.videos.filter(function (v) { return v && typeof v === 'object' && typeof v.id === 'string'; }) : [];
+    s.refs = Array.isArray(s.refs) ? s.refs.filter(function (r) { return r && typeof r === 'object' && typeof r.id === 'string'; }) : [];
+    s.refs.forEach(function (r) { r.items = Array.isArray(r.items) ? r.items.filter(function (i) { return i && typeof i === 'object' && typeof i.id === 'string'; }) : []; });
     s.shootingDays = Array.isArray(s.shootingDays) ? s.shootingDays.filter(function (d) { return d && typeof d === 'object' && typeof d.id === 'string'; }) : [];
     s.shootingDays.forEach(function (d) {
       d.videoIds = Array.isArray(d.videoIds) ? d.videoIds : [];
@@ -594,6 +602,8 @@
     if (route.screen === 'home') renderHome();
     else if (route.screen === 'client') renderClient();
     else if (route.screen === 'archive') renderArchive();
+    else if (route.screen === 'refs') renderRefs();
+    else if (route.screen === 'ref') renderRef();
     else if (route.screen === 'shootingDays') renderShootingDays();
     else if (route.screen === 'shootingDay') renderShootingDay();
     else if (route.screen === 'group') renderGroup();
@@ -601,7 +611,7 @@
   }
 
   function renderHome() {
-    var h = '<div class="topbar"><div class="title">Мои клиенты</div><button class="btn btn-add" data-action="addClient">+ клиент</button></div>';
+    var h = '<div class="topbar"><div class="title">Мои клиенты</div><button class="btn btn-add" data-action="addClient">+ клиент</button><button class="btn btn-ghost" data-action="showRefs">Рефы</button></div>';
     var clients = state.clients.filter(function (c) { return matchQ(c.name); });
     if (!state.clients.length) {
       h += '<div class="empty">Пока нет клиентов. Нажми «+ клиент».</div>';
@@ -632,6 +642,51 @@
     h += '<div class="footer"><button class="btn btn-ghost" data-action="exportData">Сохранить в файл</button><button class="btn btn-ghost" data-action="importData">Загрузить из файла</button><button class="btn btn-ghost" data-action="shareLink">Поделиться ссылкой</button></div>';
     h += '<div class="footer-note">Бесплатный GitHub Pages + «Поделиться ссылкой»; без оплаты и аккаунта. Нет живой синхронизации; правки другого человека не возвращаются. Лучше сохранять файл каждый вечер.<br>Последний бэкап: ' + lastBackupStr() + '</div>';
     app.innerHTML = h;
+  }
+
+  function renderRefs() {
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="showClients">← Назад</button><div class="title">Рефы</div><button class="btn btn-add" data-action="addRef">+ клиент</button><button class="btn btn-ghost" data-action="showClients">Мои клиенты</button></div>';
+    var refs = (state.refs || []).filter(function (r) { return matchQ(r.name); });
+    if (!(state.refs || []).length) h += '<div class="empty">Пока нет рефов. Нажми «+ клиент».</div>';
+    else if (!refs.length) h += '<div class="empty">Ничего не найдено.</div>';
+    else {
+      h += '<div class="clist">';
+      refs.forEach(function (r) {
+        h += '<div class="ccard" data-action="openRef" data-id="' + esc(r.id) + '"><span class="name">' + esc(r.name) + '</span><span class="gstats"><span class="gstat idea">' + ((r.items || []).length) + '</span></span></div>';
+      });
+      h += '</div>';
+    }
+    app.innerHTML = h;
+  }
+
+  function renderRef() {
+    var r = (state.refs || []).filter(function (x) { return x.id === route.refId; })[0];
+    if (!r) { route = { screen: 'refs' }; render(); return; }
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="showRefs">← Назад</button><div class="title">' + esc(r.name) + '</div><button class="btn btn-add" data-action="addRefItem">+ реф</button></div>';
+    var items = (r.items || []).filter(function (item) { return matchQ(item.url) || matchQ(item.phrase) || matchQ(item.hook) || matchQ(item.purpose) || matchQ(item.adaptation); });
+    if (!(r.items || []).length) h += '<div class="empty">Папка для анализа. Нажми «+ реф».</div>';
+    else if (!items.length) h += '<div class="empty">Ничего не найдено.</div>';
+    else {
+      h += '<div class="vgrid">';
+      items.forEach(function (item) { h += renderRefItem(item); });
+      h += '</div>';
+    }
+    app.innerHTML = h;
+  }
+
+  function renderRefItem(item) {
+    var url = normalizeUrl(item.url || '');
+    var h = '<div class="vcard ref-item" data-id="' + esc(item.id) + '">'
+      + '<label>Ссылка</label><div class="ref-row">' + (url ? '<a class="ref-link ref-link-long" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(item.url || url) + '</a>' : '<span class="ref-link-long"></span>') + '</div>'
+      + '<input class="ref-url-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="url" value="' + esc(item.url || '') + '" placeholder="https://...">'
+      + '<div class="scard-row2"><div><label>Просмотры / люди</label><div class="ref-stat">👁 ' + esc(item.views || '0') + ' / 👤 ' + esc(item.followers || '0') + '</div><div class="scard-row2"><input data-bind="ref" data-id="' + esc(item.id) + '" data-field="views" value="' + esc(item.views || '') + '" placeholder="просмотры"><input data-bind="ref" data-id="' + esc(item.id) + '" data-field="followers" value="' + esc(item.followers || '') + '" placeholder="люди"></div></div></div>'
+      + '<label>Фраза</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="phrase" rows="2">' + esc(item.phrase || '') + '</textarea>'
+      + '<label>Хук</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="hook" rows="2">' + esc(item.hook || '') + '</textarea>'
+      + '<label>Снимаем для Эдуарда зачем</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="purpose" rows="2">' + esc(item.purpose || '') + '</textarea>'
+      + '<label>Можем ли снять за час</label><select data-bind="ref" data-id="' + esc(item.id) + '" data-field="canShootOneHour"><option value="">...</option><option value="да"' + (item.canShootOneHour === 'да' ? ' selected' : '') + '>да</option><option value="нет"' + (item.canShootOneHour === 'нет' ? ' selected' : '') + '>нет</option></select>'
+      + '<label>Наша адаптация</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="adaptation" rows="2">' + esc(item.adaptation || '') + '</textarea>'
+      + '</div>';
+    return h;
   }
 
   function renderClient() {
@@ -996,6 +1051,19 @@
         render();
       }});
     }
+    else if (a === 'showRefs') { clearSearch(); route = { screen: 'refs' }; render(); }
+    else if (a === 'showClients') { clearSearch(); route = { screen: 'home' }; render(); }
+    else if (a === 'addRef') {
+      showModal({ title: 'Новые рефы', input: true, placeholder: 'Рефы Эдуард', okLabel: 'Добавить', onOk: function (name) {
+        name = (name || '').trim(); if (!name) return;
+        state.refs = state.refs || []; state.refs.push({ id: uid(), name: name, items: [] }); save(); render();
+      }});
+    }
+    else if (a === 'openRef') { clearSearch(); route = { screen: 'ref', refId: btn.dataset.id }; render(); }
+    else if (a === 'addRefItem') {
+      var r = (state.refs || []).filter(function (x) { return x.id === route.refId; })[0]; if (!r) return;
+      r.items = r.items || []; r.items.push({ id: uid(), url: '', views: '', followers: '', phrase: '', hook: '', purpose: '', canShootOneHour: '', adaptation: '' }); save(); render();
+    }
     else if (a === 'openClient') { clearSearch(); route = { screen: 'client', clientId: btn.dataset.id }; render(); }
     else if (a === 'backHome') { clearSearch(); route = { screen: 'home' }; render(); }
     else if (a === 'setViewMode') { viewMode = btn.dataset.view === 'videos' ? 'videos' : 'groups'; render(); }
@@ -1256,6 +1324,13 @@
         if (el.dataset.field === 'time' && value !== el.value) el.value = value;
         d[el.dataset.field] = value; save();
       }
+    }
+    else if (el.dataset.bind === 'ref') {
+      var r = (state.refs || []).filter(function (x) {
+        return (x.items || []).some(function (i) { return i.id === el.dataset.id; });
+      })[0];
+      var item = r ? r.items.filter(function (i) { return i.id === el.dataset.id; })[0] : null;
+      if (item) { item[el.dataset.field] = el.value; save(); }
     }
     else if (el.dataset.bind === 'dayItem') {
       var d = findShootingDay(route.dayId);

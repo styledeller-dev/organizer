@@ -46,6 +46,19 @@ test('shooting day: add day, add existing video once, remove video, keep rollik'
   assert.equal(state.videos.length, 1);
 });
 
+test('refs: separate top-level folder, + client, + ref item fields', () => {
+  const html = readFileSync(new URL('../organizer.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('data-action="showRefs"'));
+  assert.ok(html.includes('function renderRefs()'));
+  assert.ok(html.includes('data-action="addRef"'));
+  assert.ok(html.includes('data-action="addRefItem"'));
+  assert.ok(html.includes('data-bind="ref"') && html.includes('data-field="url"'));
+  assert.ok(html.includes('👁'));
+  assert.ok(html.includes('👤'));
+  assert.ok(html.includes('data-field="canShootOneHour"'));
+  assert.ok(html.includes('Наша адаптация'));
+});
+
 test('scenario constructor: 6 columns incl plan, OK converts rows to frames with notes', () => {
   const api = load(['constructorRowsToScript'], 'function uid(){ return "id" + Math.random(); }');
   const rows = [
