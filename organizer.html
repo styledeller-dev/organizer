@@ -108,7 +108,8 @@
   .ref-item label { display:block; font-size:11px; color:var(--muted); margin:8px 0 4px; }
   .ref-item input, .ref-item textarea, .ref-item select { width:100%; background:#101014; border:1px solid var(--line); border-radius:8px; color:var(--fg); padding:8px; outline:none; font-size:14px; }
   .ref-item textarea { resize:vertical; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .ref-url-input { margin-top:4px; }
+  .ref-url-input { flex:1; min-width:0; margin:0; }
+  .ref-url-link { flex:1; min-width:0; color:var(--red); }
   .ref-link-long { display:block; word-break:break-all; overflow-wrap:anywhere; }
   .ref-stat { font-weight:700; margin-bottom:4px; }
   .ref-num { flex:none; min-width:28px; height:28px; border-radius:8px; background:#101014; border:1px solid var(--line); display:inline-flex; align-items:center; justify-content:center; font-weight:700; }
@@ -117,7 +118,7 @@
   .ref-stats { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; font-size:12px; font-weight:600; }
   .ref-small-btn { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:4px 8px; font-size:12px; font-weight:600; }
   .ref-small-btn.on { background:#e8e8ec; color:#0c0c0e; }
-  .ref-stat-inputs { margin-top:4px; }
+  .ref-stat-input { width:72px; max-width:18vw; padding:4px 6px !important; font-size:12px !important; }
   .ref-format { min-height:42px; height:42px; }
 
   .tabs { display:flex; border-radius:12px; overflow:hidden; border:1px solid var(--line); margin-bottom:14px; }
@@ -675,7 +676,7 @@
     var r = (state.refs || []).filter(function (x) { return x.id === route.refId; })[0];
     if (!r) { route = { screen: 'refs' }; render(); return; }
     var h = '<div class="topbar"><button class="btn btn-back" data-action="showRefs">← Назад</button><div class="title">' + esc(r.name) + '</div><button class="btn btn-add" data-action="addRefItem">+ реф</button></div>';
-    var items = (r.items || []).filter(function (item) { return matchQ(item.url) || matchQ(item.format) || matchQ(item.phrase) || matchQ(item.hook) || matchQ(item.adaptation); });
+    var items = (r.items || []).filter(function (item) { return matchQ(item.url) || matchQ(item.format) || matchQ(item.phrase) || matchQ(item.hook) || matchQ(item.adaptation) || matchQ(item.comments); });
     if (!(r.items || []).length) h += '<div class="empty">Папка для анализа. Нажми «+ реф».</div>';
     else if (!items.length) h += '<div class="empty">Ничего не найдено.</div>';
     else {
@@ -692,19 +693,22 @@
     var profile = item.profileAccount === true || item.profileAccount === 'да';
     var canHour = item.canShootOneHour === true || item.canShootOneHour === 'да';
     var h = '<div class="vcard ref-item' + (collapsed ? ' ref-collapsed' : '') + '" data-id="' + esc(item.id) + '">'
-      + '<div class="vt-row ref-head"><span class="ref-num">' + number + '</span><span class="vt">Ссылка на залетный ролик</span><button class="btn btn-ghost ref-collapse" data-action="toggleRefCollapse" data-id="' + esc(item.id) + '" title="Свернуть">' + (collapsed ? '▸' : '▾') + '</button></div>'
-      + '<div class="ref-row">' + (url ? '<a class="ref-link ref-link-long" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(item.url || url) + '</a>' : '<span class="ref-link-long"></span>') + '</div>'
-      + '<input class="ref-url-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="url" value="' + esc(item.url || '') + '" placeholder="https://...">';
+      + '<div class="vt-row ref-head"><span class="ref-num">' + number + '</span>'
+      + (url
+          ? '<a class="ref-link ref-link-long ref-url-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(item.url || url) + '</a>'
+          : '<input class="ref-url-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="url" value="' + esc(item.url || '') + '" placeholder="ссылка на залетный ролик">')
+      + '<button class="btn-del" data-action="removeRefItem" data-id="' + esc(item.id) + '" title="Удалить бокс">✕</button><button class="btn btn-ghost ref-collapse" data-action="toggleRefCollapse" data-id="' + esc(item.id) + '" title="Свернуть">' + (collapsed ? '▸' : '▾') + '</button></div>';
     if (!collapsed) {
       h += '<div class="ref-stats">'
-        + '<span>👁 ' + esc(item.views || '0') + '</span><span>/</span><span>👤 ' + esc(item.followers || '0') + ' аудитория канала / кол-во подписчиков</span>'
+        + '<span>👁</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="views" value="' + esc(item.views || '') + '" placeholder="просмотры">'
+        + '<span>👤</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="followers" value="' + esc(item.followers || '') + '" placeholder="подписчики">'
         + '<button class="ref-small-btn' + (profile ? ' on' : '') + '" data-action="toggleProfileAccount" data-id="' + esc(item.id) + '">' + (profile ? 'профильный аккаунт: да' : 'профильный аккаунт: нет') + '</button>'
         + '<button class="ref-small-btn' + (canHour ? ' on' : '') + '" data-action="toggleCanShootOneHour" data-id="' + esc(item.id) + '">' + (canHour ? 'снимем за час: да' : 'не снимем за час: нет') + '</button>'
         + '</div>'
-        + '<div class="scard-row2 ref-stat-inputs"><div><label>Просмотры</label><input data-bind="ref" data-id="' + esc(item.id) + '" data-field="views" value="' + esc(item.views || '') + '" placeholder="просмотры"></div><div><label>Аудитория канала / кол-во подписчиков</label><input data-bind="ref" data-id="' + esc(item.id) + '" data-field="followers" value="' + esc(item.followers || '') + '" placeholder="аудитория / подписчики"></div></div>'
         + '<label>Формат</label><input class="ref-format" data-bind="ref" data-id="' + esc(item.id) + '" data-field="format" value="' + esc(item.format || item.phrase || '') + '" placeholder="одна фраза">'
         + '<label>Хук</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="hook" rows="2">' + esc(item.hook || '') + '</textarea>'
-        + '<label>Наша адаптация</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="adaptation" rows="2">' + esc(item.adaptation || '') + '</textarea>';
+        + '<label>Наша адаптация</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="adaptation" rows="2">' + esc(item.adaptation || '') + '</textarea>'
+        + '<label>Комментарии</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="comments" rows="2">' + esc(item.comments || '') + '</textarea>';
     }
     h += '</div>';
     return h;
@@ -1084,6 +1088,10 @@
       }});
     }
     else if (a === 'openRef') { clearSearch(); route = { screen: 'ref', refId: btn.dataset.id }; render(); }
+    else if (a === 'removeRefItem') {
+      var r = (state.refs || []).filter(function (x) { return (x.items || []).some(function (i) { return i.id === btn.dataset.id; }); })[0];
+      if (r) { r.items = r.items.filter(function (i) { return i.id !== btn.dataset.id; }); save(); render(); }
+    }
     else if (a === 'toggleRefCollapse') {
       var r = (state.refs || []).filter(function (x) { return (x.items || []).some(function (i) { return i.id === btn.dataset.id; }); })[0];
       var item = r ? r.items.filter(function (i) { return i.id === btn.dataset.id; })[0] : null;
@@ -1101,7 +1109,7 @@
     }
     else if (a === 'addRefItem') {
       var r = (state.refs || []).filter(function (x) { return x.id === route.refId; })[0]; if (!r) return;
-      r.items = r.items || []; r.items.push({ id: uid(), url: '', views: '', followers: '', format: '', hook: '', canShootOneHour: false, profileAccount: false, adaptation: '', collapsed: false }); save(); render();
+      r.items = r.items || []; r.items.push({ id: uid(), url: '', views: '', followers: '', format: '', hook: '', canShootOneHour: false, profileAccount: false, adaptation: '', comments: '', collapsed: false }); save(); render();
     }
     else if (a === 'openClient') { clearSearch(); route = { screen: 'client', clientId: btn.dataset.id }; render(); }
     else if (a === 'backHome') { clearSearch(); route = { screen: 'home' }; render(); }
@@ -1348,6 +1356,11 @@
       try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(function () {}); } catch (e) {}
       showModal({ title: 'Поделиться ссылкой', input: true, value: url, okLabel: 'OK', cancelable: false });
     }
+  });
+
+  app.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset.bind === 'ref' && el.dataset.field === 'url') render();
   });
 
   app.addEventListener('input', function (e) {
