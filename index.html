@@ -24,9 +24,9 @@
   .btn-del:hover { background:#2a2a2e; color:var(--red); }
 
   /* Клиенты */
-  .clist { display:flex; flex-direction:column; gap:10px; }
-  .ccard { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; cursor:pointer; }
-  .ccard:hover { border-color:#3a3a42; }
+  .clist { display:flex; flex-direction:column; gap:0; }
+  .ccard { display:flex; align-items:center; gap:10px; background:transparent; border:none; border-bottom:1px solid var(--line); border-radius:0; padding:14px 6px; cursor:pointer; }
+  .ccard:hover { background:rgba(255,255,255,.03); }
   .ccard .name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:17px; font-weight:600; }
   .ccard .gstats { flex:none; }
   .ccard .count { font-size:13px; color:var(--muted); }
@@ -38,18 +38,17 @@
   .toggle button.on { background:#e8e8ec; color:#0c0c0e; }
 
   /* Полосочки: группы и ролики списком */
-  .vgrid { display:flex; flex-direction:column; gap:8px; }
-  .vcard { display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; cursor:pointer; min-height:52px; }
-  .vcard:hover { border-color:#3a3a42; }
+  .vgrid { display:flex; flex-direction:column; gap:0; }
+  .vcard { display:flex; flex-direction:column; gap:8px; background:transparent; border:none; border-bottom:1px solid var(--line); border-radius:0; padding:12px 6px; cursor:pointer; min-height:52px; }
+  .vcard:hover { background:rgba(255,255,255,.03); }
   .vt-row { display:flex; align-items:center; justify-content:space-between; gap:6px; }
   .vcard .vt { flex:1; min-width:0; font-size:16px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .view-toggle { display:flex; border-radius:10px; overflow:hidden; border:1px solid var(--line); margin:-8px 0 12px; max-width:220px; }
   .view-toggle button { flex:1; padding:7px 10px; background:var(--card); color:var(--muted); border:none; font-size:13px; font-weight:600; }
   .view-toggle button.on { background:#e8e8ec; color:#0c0c0e; }
-  .archive-row { border-style:dashed; }
+  .archive-row { border-bottom-style:dashed; }
   .archive-row.drag-over { border-color:var(--red) !important; }
   .group-label { color:var(--muted); font-size:12px; margin-left:6px; }
-  .checks { margin-top:0; }
   .rbtn { flex:none; background:transparent; border:none; color:var(--muted); font-size:15px; padding:2px 6px; border-radius:6px; }
   .rbtn:hover { color:var(--fg); background:#2a2a2e; }
   .badge { align-self:flex-start; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; }
@@ -80,7 +79,7 @@
   .selected { outline:2px solid #fff; outline-offset:2px; }
   .selbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
   .selhint { color:var(--muted); font-size:12px; }
-  .checks { display:flex; gap:8px; margin-top:auto; }
+  .checks { display:flex; gap:8px; margin-top:0; }
   .chk { display:flex; align-items:center; cursor:pointer; }
   .chk input {
     -webkit-appearance:none; appearance:none;
@@ -146,6 +145,19 @@
   .title.clickable:hover { text-decoration:underline; }
 
   .script-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:start; }
+  .script-mode-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+  .script-mode { background:var(--card); color:var(--muted); border:1px solid var(--line); border-radius:12px; padding:14px; font-weight:600; }
+  .script-mode.on { background:#e8e8ec; color:#0c0c0e; }
+  .script-photo img { display:block; width:100%; height:auto; border-radius:10px; }
+  .constructor-wrap { overflow-x:auto; }
+  .constructor-table { width:100%; border-collapse:collapse; table-layout:fixed; background:var(--card); }
+  .constructor-table th, .constructor-table td { border:1px solid var(--line); padding:4px; vertical-align:top; text-align:left; }
+  .constructor-table th { color:var(--muted); font-size:12px; padding:8px; }
+  .constructor-table .cnum { width:44px; text-align:center; color:var(--muted); padding-top:10px; }
+  .constructor-table th:nth-child(1) { width:44px; }
+  .constructor-table th:nth-child(2) { width:12%; }
+  .constructor-table td:nth-child(2) { width:12%; }
+  .constructor-table textarea { width:100%; min-height:54px; background:#101014; border:1px solid var(--line); border-radius:8px; color:var(--fg); padding:6px; resize:vertical; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
   .scard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
   .scard.loc-yellow { border-color:var(--yellow); }
   .scard.loc-purple { border-color:var(--purple); }
@@ -244,20 +256,31 @@
       { id: 'ct4', name: 'Запуск', color: '#ff9f0a' }
     ];
   }
-  function empty() { return { clients: [], groups: [], videos: [], contentTypes: defaultContentTypes() }; }
+  function empty() { return { clients: [], groups: [], videos: [], contentTypes: defaultContentTypes(), shootingDays: [] }; }
+  function sanitizeColor(c) {
+    c = String(c == null ? '' : c).trim();
+    return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c) ? c : '';
+  }
   function normalizeState(s) {
-    if (!s || !s.clients) return empty();
-    s.groups = s.groups || [];
-    s.videos = s.videos || [];
-    s.contentTypes = (s.contentTypes && s.contentTypes.length) ? s.contentTypes : defaultContentTypes();
-    s.contentTypes.forEach(function (t) { if (t.color === '#8e8e93') t.color = '#ff6482'; });
+    if (!s || !Array.isArray(s.clients)) return empty();
+    s.clients = s.clients.filter(function (c) { return c && typeof c === 'object' && typeof c.id === 'string'; });
+    if (!s.clients.length) return empty();
+    s.groups = Array.isArray(s.groups) ? s.groups.filter(function (g) { return g && typeof g === 'object' && typeof g.id === 'string'; }) : [];
+    s.videos = Array.isArray(s.videos) ? s.videos.filter(function (v) { return v && typeof v === 'object' && typeof v.id === 'string'; }) : [];
+    s.shootingDays = Array.isArray(s.shootingDays) ? s.shootingDays.filter(function (d) { return d && typeof d === 'object' && typeof d.id === 'string'; }) : [];
+    s.shootingDays.forEach(function (d) { d.videoIds = Array.isArray(d.videoIds) ? d.videoIds : []; });
+    var cts = Array.isArray(s.contentTypes) ? s.contentTypes.filter(function (t) { return t && typeof t === 'object' && typeof t.id === 'string'; }) : [];
+    s.contentTypes = cts.length ? cts : defaultContentTypes();
+    s.contentTypes.forEach(function (t) { if (t.color === '#8e8e93' || !sanitizeColor(t.color)) t.color = sanitizeColor(t.color) || '#ff6482'; });
     s.videos.forEach(function (v) {
       if (!v.groupId) {
         var g = s.groups.filter(function (g) { return g.clientId === v.clientId; })[0];
         if (!g) { g = { id: uid(), clientId: v.clientId, name: 'Общее' }; s.groups.push(g); }
         v.groupId = g.id;
       }
-      (v.script || []).forEach(function (r) { if (r.collapsed === undefined) r.collapsed = true; });
+      v.script = Array.isArray(v.script) ? v.script : [];
+      v.storyboard = Array.isArray(v.storyboard) ? v.storyboard : [];
+      v.script.forEach(function (r) { if (r.collapsed === undefined) r.collapsed = true; });
     });
     return s;
   }
@@ -269,7 +292,13 @@
   // --- отмена / повтор ---
   var undoStack = [], redoStack = [], lastSaved = '', pendingUndo = null, undoTimer = null;
   var UNDO_MAX = 100;
-  function persist() { try { localStorage.setItem(STORAGE_KEY, lastSaved); } catch (e) {} }
+  var sharedActive = false;
+  function persist() {
+    try {
+      if (sharedActive) localStorage.setItem(STORAGE_KEY + '.shared', lastSaved);
+      else localStorage.setItem(STORAGE_KEY, lastSaved);
+    } catch (e) {}
+  }
   function updateUndoButtons() {
     var u = document.getElementById('undoBtn'), r = document.getElementById('redoBtn');
     if (u) u.disabled = (undoStack.length === 0 && pendingUndo === null);
@@ -332,7 +361,17 @@
   }
   function readSharedState() {
     if (!location.hash || location.hash.indexOf('#data=') !== 0) return null;
-    try { return normalizeState(JSON.parse(base64UrlDecode(location.hash.slice(6)))); } catch (e) { return null; }
+    try {
+      var raw = JSON.parse(base64UrlDecode(location.hash.slice(6)));
+      if (!raw || !Array.isArray(raw.clients)) {
+        showModal({ title: 'Ошибка', msg: 'Не похоже на ссылку органайзера.', cancelable: false });
+        return null;
+      }
+      return normalizeState(raw);
+    } catch (e) {
+      showModal({ title: 'Ошибка', msg: 'Не удалось прочитать ссылку.', cancelable: false });
+      return null;
+    }
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -342,6 +381,33 @@
   function findGroup(id) { return state.groups.filter(function (g) { return g.id === id; })[0]; }
   function archiveGroup(id) { var g = findGroup(id); if (g) g.archived = true; }
   function unarchiveGroup(id) { var g = findGroup(id); if (g) g.archived = false; }
+  function findShootingDay(id) { return (state.shootingDays || []).filter(function (d) { return d.id === id; })[0]; }
+  function addShootingDay(state, clientId, date, time, location) {
+    state.shootingDays = state.shootingDays || [];
+    var day = { id: uid(), clientId: clientId, date: date || '', time: time || '', location: location || '', videoIds: [] };
+    state.shootingDays.push(day);
+    return day;
+  }
+  function addVideoToShootingDay(state, dayId, videoId) {
+    var day = (state.shootingDays || []).filter(function (d) { return d.id === dayId; })[0];
+    if (!day) return false;
+    day.videoIds = day.videoIds || [];
+    if (day.videoIds.indexOf(videoId) !== -1) return false;
+    day.videoIds.push(videoId);
+    return true;
+  }
+  function removeVideoFromShootingDay(state, dayId, videoId) {
+    var day = (state.shootingDays || []).filter(function (d) { return d.id === dayId; })[0];
+    if (!day || !day.videoIds) return false;
+    var idx = day.videoIds.indexOf(videoId);
+    if (idx === -1) return false;
+    day.videoIds.splice(idx, 1);
+    return true;
+  }
+  function activeShootingVideos(state) {
+    var archived = (state.groups || []).filter(function (g) { return g.archived; }).map(function (g) { return g.id; });
+    return (state.videos || []).filter(function (v) { return archived.indexOf(v.groupId) === -1; });
+  }
   function ctypeOf(id) { return state.contentTypes.filter(function (t) { return t.id === id; })[0] || null; }
   var IMG_TOTAL_MAX = 3 * 1024 * 1024;
   function lastBackupStr() {
@@ -356,6 +422,7 @@
   function totalImageBytes() {
     var total = 0;
     state.videos.forEach(function (v) {
+      if (v.scriptImage) total += v.scriptImage.length;
       (v.storyboard || []).forEach(function (item) { if (item.img) total += item.img.length; });
       (v.script || []).forEach(function (item) { if (item.img) total += item.img.length; });
     });
@@ -407,6 +474,30 @@
     });
   }
   function clearSearch() { currentQuery = ''; var si = document.getElementById('searchInput'); if (si) si.value = ''; }
+  function constructorRow(number) { return { number: number == null ? '' : String(number), location: '', shot: '', inFrame: '', sound: '', notes: '' }; }
+  function ensureConstructorRows(v) {
+    v.constructorRows = Array.isArray(v.constructorRows) ? v.constructorRows : [];
+    while (v.constructorRows.length < 10) v.constructorRows.push(constructorRow(v.constructorRows.length + 1));
+    return v.constructorRows;
+  }
+  function constructorRowsToScript(rows) {
+    rows = Array.isArray(rows) ? rows : [];
+    return rows.filter(function (r) {
+      return r && ['location', 'shot', 'inFrame', 'sound', 'notes'].some(function (k) { return String(r[k] || '').trim(); });
+    }).map(function (r, i) {
+      return {
+        id: uid(),
+        location: String(r.location || ''),
+        shot: String(r.shot || ''),
+        inFrame: String(r.inFrame || ''),
+        sound: String(r.sound || ''),
+        notes: String(r.notes || ''),
+        color: '',
+        img: '',
+        collapsed: true
+      };
+    });
+  }
 
   function showModal(opts) {
     modalTitle.textContent = opts.title || '';
@@ -435,7 +526,9 @@
   });
   lightbox.addEventListener('click', function () { lightbox.style.display = 'none'; });
 
-  var state = readSharedState() || load();
+  var sharedState = readSharedState();
+  sharedActive = !!sharedState;
+  var state = sharedState || load();
   var lastSaved = JSON.stringify(state);
   var route = { screen: 'home' };
   var currentOrientation = 'v';
@@ -450,6 +543,8 @@
     if (route.screen === 'home') renderHome();
     else if (route.screen === 'client') renderClient();
     else if (route.screen === 'archive') renderArchive();
+    else if (route.screen === 'shootingDays') renderShootingDays();
+    else if (route.screen === 'shootingDay') renderShootingDay();
     else if (route.screen === 'group') renderGroup();
     else if (route.screen === 'video') renderVideo();
   }
@@ -469,9 +564,9 @@
         var plan = cvids.filter(function (v) { return v.planned; }).length;
         var done = cvids.filter(function (v) { return v.done; }).length;
         var pub = cvids.filter(function (v) { return v.published; }).length;
-        h += '<div class="ccard" data-action="openClient" data-id="' + c.id + '">'
-          + '<button class="rbtn" data-action="renameClient" data-id="' + c.id + '" title="Переименовать">✎</button>'
-          + '<button class="rbtn" data-action="deleteClient" data-id="' + c.id + '" title="Удалить клиента">✕</button>'
+        h += '<div class="ccard" data-action="openClient" data-id="' + esc(c.id) + '">'
+          + '<button class="rbtn" data-action="renameClient" data-id="' + esc(c.id) + '" title="Переименовать">✎</button>'
+          + '<button class="rbtn" data-action="deleteClient" data-id="' + esc(c.id) + '" title="Удалить клиента">✕</button>'
           + '<span class="name">' + esc(c.name) + '</span>'
           + '<span class="gstats">'
           + '<span class="gstat idea" title="Идея">' + idea + '</span>'
@@ -484,14 +579,14 @@
       h += '</div>';
     }
     h += '<div class="footer"><button class="btn btn-ghost" data-action="exportData">Сохранить в файл</button><button class="btn btn-ghost" data-action="importData">Загрузить из файла</button><button class="btn btn-ghost" data-action="shareLink">Поделиться ссылкой</button></div>';
-    h += '<div class="footer-note">Облако/бэкенд (~1000 ₽/год) пока не сделан. Лучше сохранять файл каждый вечер.<br>Последний бэкап: ' + lastBackupStr() + '</div>';
+    h += '<div class="footer-note">Бесплатный GitHub Pages + «Поделиться ссылкой»; без оплаты и аккаунта. Нет живой синхронизации; правки другого человека не возвращаются. Лучше сохранять файл каждый вечер.<br>Последний бэкап: ' + lastBackupStr() + '</div>';
     app.innerHTML = h;
   }
 
   function renderClient() {
     var c = findClient(route.clientId);
     if (!c) { route = { screen: 'home' }; render(); return; }
-    var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + c.id + '" title="Переименовать">' + esc(c.name) + '</div><button class="btn btn-add" data-action="addGroup">+ группа</button></div>';
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + esc(c.id) + '" title="Переименовать">' + esc(c.name) + '</div><button class="btn btn-add" data-action="addGroup">+ группа</button><button class="btn btn-add" data-action="openShootingDays">Спланировать съёмочный день</button></div>';
     var groups = state.groups.filter(function (g) { return g.clientId === c.id; });
     var activeGroups = groups.filter(function (g) { return !g.archived; });
     var archivedGroups = groups.filter(function (g) { return g.archived; });
@@ -502,8 +597,8 @@
     h += '<div class="sumline">';
     state.contentTypes.forEach(function (t) {
       var cnt = activeGroups.filter(function (g) { return g.ctype === t.id; }).length;
-      h += '<button class="ct-chip' + (isOn('ctype:' + t.id) ? ' on' : '') + '" data-action="sortBy" data-s="ctype:' + t.id + '" style="border-color:' + t.color + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + ' ' + cnt + '</button>'
-        + '<button class="ct-edit" data-action="renameCtype" data-ct="' + t.id + '" title="Переименовать">✎</button>';
+      h += '<button class="ct-chip' + (isOn('ctype:' + t.id) ? ' on' : '') + '" data-action="sortBy" data-s="' + esc('ctype:' + t.id) + '" style="border-color:' + sanitizeColor(t.color) + '"><span class="dot" style="background:' + sanitizeColor(t.color) + '"></span>' + esc(t.name) + ' ' + cnt + '</button>'
+        + '<button class="ct-edit" data-action="renameCtype" data-ct="' + esc(t.id) + '" title="Переименовать">✎</button>';
     });
     h += '</div>';
 
@@ -528,7 +623,7 @@
     if (selectMode) {
       h += '<span class="selhint">тапни группы, выделено: ' + selected.length + '</span>';
       state.contentTypes.forEach(function (t) {
-        h += '<button class="ct-chip" data-action="assignCtype" data-ct="' + t.id + '" style="border-color:' + t.color + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + '</button>';
+        h += '<button class="ct-chip" data-action="assignCtype" data-ct="' + esc(t.id) + '" style="border-color:' + sanitizeColor(t.color) + '"><span class="dot" style="background:' + sanitizeColor(t.color) + '"></span>' + esc(t.name) + '</button>';
       });
       h += '<button class="ct-chip" data-action="assignCtype" data-ct="">снять метку</button>';
       h += '<button class="btn btn-ghost" data-action="toggleSelect">готово</button>';
@@ -559,14 +654,14 @@
     var pub = vids.filter(function (v) { return v.published; }).length;
     var ct = g.ctype ? ctypeOf(g.ctype) : null;
     var sel = selected.indexOf(g.id) !== -1;
-    return '<div class="vcard groupcard' + (sel ? ' selected' : '') + '" data-action="openGroup" data-drag="group" data-id="' + g.id + '"' + (ct ? ' style="border-color:' + ct.color + '"' : '') + '>'
-      + '<div class="vt-row"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span><span class="vt">' + esc(g.name) + '</span>' + '<button class="rbtn" data-action="renameGroupInline" data-id="' + g.id + '" title="Переименовать">✎</button></div>'
+    return '<div class="vcard groupcard' + (sel ? ' selected' : '') + '" data-action="openGroup" data-drag="group" data-id="' + esc(g.id) + '"' + (ct ? ' style="border-color:' + sanitizeColor(ct.color) + '"' : '') + '>'
+      + '<div class="vt-row"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span><span class="vt">' + esc(g.name) + '</span>' + '<button class="rbtn" data-action="renameGroupInline" data-id="' + esc(g.id) + '" title="Переименовать">✎</button></div>'
       + '<div class="grow"><span class="gstats">'
       + '<span class="gstat idea" title="Идея">' + idea + '</span>'
       + '<span class="gstat plan" title="План">' + plan + '</span>'
       + '<span class="gstat done" title="Сделано">' + done + '</span>'
       + '<span class="gstat pub" title="Выложено">' + pub + '</span>'
-      + '</span><button class="btn-del" data-action="deleteGroup" data-id="' + g.id + '" title="Удалить группу">✕</button></div>'
+      + '</span><button class="btn-del" data-action="deleteGroup" data-id="' + esc(g.id) + '" title="Удалить группу">✕</button></div>'
       + '</div>';
   }
 
@@ -595,17 +690,69 @@
       var g = findGroup(v.groupId);
       groupName = '<span class="group-label">' + esc(g ? g.name : 'Общее') + '</span>';
     }
-    return '<div class="vcard' + (sel ? ' selected' : '') + '" data-action="openVideo" data-id="' + v.id + '"' + drag + (ct ? ' style="border-color:' + ct.color + '"' : '') + '>'
-      + '<div class="vt-row"><span class="vt">' + esc(v.title || 'Без названия') + '</span>' + groupName + '<button class="rbtn" data-action="renameVideoInline" data-id="' + v.id + '" title="Переименовать">✎</button></div>'
+    return '<div class="vcard' + (sel ? ' selected' : '') + '" data-action="openVideo" data-id="' + esc(v.id) + '"' + drag + (ct ? ' style="border-color:' + sanitizeColor(ct.color) + '"' : '') + '>'
+      + '<div class="vt-row"><span class="vt">' + esc(v.title || 'Без названия') + '</span>' + groupName + '<button class="rbtn" data-action="renameVideoInline" data-id="' + esc(v.id) + '" title="Переименовать">✎</button></div>'
       + '<div class="checks">'
-      + '<label class="chk idea" title="Идея"><input type="checkbox" data-bind="idea" data-id="' + v.id + '"' + (v.idea ? ' checked' : '') + '></label>'
-      + '<label class="chk plan" title="План"><input type="checkbox" data-bind="planned" data-id="' + v.id + '"' + (v.planned ? ' checked' : '') + '></label>'
-      + '<label class="chk done" title="Сделан"><input type="checkbox" data-bind="done" data-id="' + v.id + '"' + (v.done ? ' checked' : '') + '></label>'
-      + '<label class="chk pub" title="Выложен"><input type="checkbox" data-bind="published" data-id="' + v.id + '"' + (v.published ? ' checked' : '') + '></label>'
-      + '<button class="prio-btn' + (v.priority ? ' on' : '') + '" data-action="togglePrio" data-id="' + v.id + '" title="Высокий приоритет">⚠</button>'
+      + '<label class="chk idea" title="Идея"><input type="checkbox" data-bind="idea" data-id="' + esc(v.id) + '"' + (v.idea ? ' checked' : '') + '></label>'
+      + '<label class="chk plan" title="План"><input type="checkbox" data-bind="planned" data-id="' + esc(v.id) + '"' + (v.planned ? ' checked' : '') + '></label>'
+      + '<label class="chk done" title="Сделан"><input type="checkbox" data-bind="done" data-id="' + esc(v.id) + '"' + (v.done ? ' checked' : '') + '></label>'
+      + '<label class="chk pub" title="Выложен"><input type="checkbox" data-bind="published" data-id="' + esc(v.id) + '"' + (v.published ? ' checked' : '') + '></label>'
+      + '<button class="prio-btn' + (v.priority ? ' on' : '') + '" data-action="togglePrio" data-id="' + esc(v.id) + '" title="Высокий приоритет">⚠</button>'
       + (opts.draggable ? '<span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span>' : '')
       + '</div>'
       + '</div>';
+  }
+
+  function renderShootingDays() {
+    var c = findClient(route.clientId);
+    if (!c) { route = { screen: 'home' }; render(); return; }
+    var days = (state.shootingDays || []).filter(function (d) { return d.clientId === c.id; });
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backClient">← Назад</button><div class="title">Съёмочные дни</div><button class="btn btn-add" data-action="addShootingDay">+ день</button></div>';
+    if (!days.length) h += '<div class="empty">Пока нет съёмочных дней. Нажми «+ день».</div>';
+    else {
+      h += '<div class="vgrid">';
+      days.forEach(function (d) {
+        var ids = d.videoIds || [];
+        var planned = ids.filter(function (id) { var v = findVideo(id); return v && v.planned && !v.done; }).length;
+        var done = ids.filter(function (id) { var v = findVideo(id); return v && v.done; }).length;
+        h += '<div class="vcard groupcard" data-action="openShootingDay" data-id="' + esc(d.id) + '">'
+          + '<div class="vt-row"><span class="vt">' + esc(d.date || 'Без даты') + ' · ' + esc(d.time || 'время не задано') + '</span><span class="gcount">' + ids.length + '</span></div>'
+          + '<div class="grow"><span class="vt">' + esc(d.location || 'Локация не задана') + '</span><span class="gstats"><span class="gstat plan">' + planned + '</span><span class="gstat done">' + done + '</span></span></div>'
+          + '</div>';
+      });
+      h += '</div>';
+    }
+    app.innerHTML = h;
+  }
+
+  function renderShootingDay() {
+    var d = findShootingDay(route.dayId);
+    if (!d) { route = { screen: 'shootingDays', clientId: route.clientId }; render(); return; }
+    var ids = d.videoIds || [];
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backShootingDays">← Назад</button><div class="title">Съёмочный день</div><button class="btn btn-add" data-action="addShootingDayVideo">+ ролик</button><button class="btn btn-add" data-action="toggleShootingPicker">+ добавить</button></div>';
+    h += '<div class="plot-box"><div class="scard-row2"><div><label>Дата</label><input data-bind="day" data-id="' + esc(d.id) + '" data-field="date" value="' + esc(d.date || '') + '" placeholder="2026-12-02"></div><div><label>Время</label><input data-bind="day" data-id="' + esc(d.id) + '" data-field="time" value="' + esc(d.time || '') + '" placeholder="10:00"></div></div><label>Локация</label><input data-bind="day" data-id="' + esc(d.id) + '" data-field="location" value="' + esc(d.location || '') + '" placeholder="Коворкинг"></div>';
+    h += '<div class="sumline">Запланировано ' + ids.length + ' · добавлено ' + ids.filter(function (id) { return !!findVideo(id); }).length + ' · не добавлено ' + (activeShootingVideos(state).filter(function (v) { return v.clientId === d.clientId && ids.indexOf(v.id) === -1; }).length) + '</div>';
+
+    if (route.picking) {
+      var candidates = activeShootingVideos(state).filter(function (v) { return v.clientId === d.clientId && matchQ(v.title); });
+      h += '<div class="plot-box"><div class="scard-head"><label>Добавить из всех роликов</label><button class="btn btn-ghost" data-action="toggleShootingPicker">готово</button></div><div class="vgrid">';
+      candidates.forEach(function (v) {
+        var added = ids.indexOf(v.id) !== -1;
+        h += '<div class="vcard"><div class="vt-row"><span class="vt">' + esc(v.title || 'Без названия') + '</span><span class="gcount">' + (added ? 'добавлен' : 'не добавлен') + '</span><button class="btn btn-ghost" data-action="' + (added ? 'removeShootingDayVideo' : 'addShootingDayVideoPick') + '" data-id="' + esc(v.id) + '">' + (added ? 'убрать' : 'добавить') + '</button></div></div>';
+      });
+      h += '</div></div>';
+    }
+
+    h += '<div class="vgrid">';
+    ids.forEach(function (id) {
+      var v = findVideo(id);
+      if (!v) return;
+      var g = findGroup(v.groupId);
+      var status = v.done ? 'сделано' : (v.planned ? 'план' : (v.idea ? 'идея' : 'не планировать'));
+      h += '<div class="vcard"><div class="vt-row"><span class="vt">' + esc(v.title || 'Без названия') + '</span><span class="gcount">' + status + '</span><button class="btn-del" data-action="removeShootingDayVideo" data-id="' + esc(v.id) + '" title="Убрать из дня">✕</button></div><div class="grow"><span class="vt">' + esc(g ? g.name : 'Общее') + '</span><span class="gstats"><span class="gstat plan" title="План">' + (v.planned ? 1 : 0) + '</span><span class="gstat done" title="Сделано">' + (v.done ? 1 : 0) + '</span></span></div></div>';
+    });
+    h += '</div>';
+    app.innerHTML = h;
   }
 
   function renderGroup() {
@@ -630,15 +777,15 @@
     h += '<div class="sumline">';
     state.contentTypes.forEach(function (t) {
       var cnt = vids.filter(function (v) { return v.ctype === t.id; }).length;
-      h += '<button class="ct-chip' + (isOn('ctype:' + t.id) ? ' on' : '') + '" data-action="sortBy" data-s="ctype:' + t.id + '" style="border-color:' + t.color + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + ' ' + cnt + '</button>'
-        + '<button class="ct-edit" data-action="renameCtype" data-ct="' + t.id + '" title="Переименовать">✎</button>';
+      h += '<button class="ct-chip' + (isOn('ctype:' + t.id) ? ' on' : '') + '" data-action="sortBy" data-s="' + esc('ctype:' + t.id) + '" style="border-color:' + sanitizeColor(t.color) + '"><span class="dot" style="background:' + sanitizeColor(t.color) + '"></span>' + esc(t.name) + ' ' + cnt + '</button>'
+        + '<button class="ct-edit" data-action="renameCtype" data-ct="' + esc(t.id) + '" title="Переименовать">✎</button>';
     });
     h += '</div>';
     h += '<div class="selbar"><button class="btn btn-ghost" data-action="toggleSelect">' + (selectMode ? '✓ выбор включён' : 'выбрать ролики') + '</button>';
     if (selectMode) {
       h += '<span class="selhint">тапни ролики, выделено: ' + selected.length + '</span>';
       state.contentTypes.forEach(function (t) {
-        h += '<button class="ct-chip" data-action="assignCtype" data-ct="' + t.id + '" style="border-color:' + t.color + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + '</button>';
+        h += '<button class="ct-chip" data-action="assignCtype" data-ct="' + esc(t.id) + '" style="border-color:' + sanitizeColor(t.color) + '"><span class="dot" style="background:' + sanitizeColor(t.color) + '"></span>' + esc(t.name) + '</button>';
       });
       h += '<button class="ct-chip" data-action="assignCtype" data-ct="">снять метку</button>';
       h += '<button class="btn btn-ghost" data-action="toggleSelect">готово</button>';
@@ -662,9 +809,9 @@
     if (!v) { route = { screen: 'home' }; render(); return; }
     var h = '<div class="topbar"><button class="btn btn-back" data-action="backGroup">← Назад</button><div class="title clickable" data-action="renameVideo" title="Переименовать">' + esc(v.title || 'Без названия') + '</div><button class="btn btn-del" data-action="deleteVideo" title="Удалить ролик">✕</button></div>';
 
-    h += '<div class="plot-box"><label>Сюжет</label><textarea data-bind="plot" data-id="' + v.id + '" placeholder="О чём ролик в двух словах…">' + esc(v.plot || '') + '</textarea></div>';
+    h += '<div class="plot-box"><label>Сюжет</label><textarea data-bind="plot" data-id="' + esc(v.id) + '" placeholder="О чём ролик в двух словах…">' + esc(v.plot || '') + '</textarea></div>';
 
-    h += '<div class="plot-box ref-box"><label>Референс</label><input data-bind="reference" data-id="' + v.id + '" value="' + esc(v.reference || '') + '" placeholder="Ссылка на видео-референс…">'
+    h += '<div class="plot-box ref-box"><label>Референс</label><input data-bind="reference" data-id="' + esc(v.id) + '" value="' + esc(v.reference || '') + '" placeholder="Ссылка на видео-референс…">'
       + (normalizeUrl(v.reference) ? '<a class="ref-link" href="' + esc(normalizeUrl(v.reference)) + '" target="_blank" rel="noopener">' + esc(v.reference) + '</a>' : '')
       + '</div>';
 
@@ -674,53 +821,76 @@
       + '</div>';
 
     if (currentTab === 'script') {
-      h += '<div class="script-cards">';
-      (v.script || []).forEach(function (row, i) {
-        var loc = row.color || '';
-        var summary = [row.location, row.inFrame].filter(Boolean).join(' · ');
-        if (summary.length > 40) summary = summary.slice(0, 40) + '…';
-        h += '<div class="scard' + (row.collapsed ? ' collapsed' : '') + (loc ? ' loc-' + loc : '') + '" data-drag="script" data-id="' + row.id + '">'
-          + '<div class="scard-head" data-action="toggleScript" data-id="' + v.id + '" data-row="' + row.id + '">'
-          + '<span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span>'
-          + '<span class="scard-num"><span class="chev">' + (row.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span>'
-          + '<span class="scard-summary">' + esc(summary) + '</span>'
-          + '<button class="btn-del" data-action="delScriptRow" data-id="' + v.id + '" data-row="' + row.id + '">✕</button>'
-          + '</div>'
-          + '<div class="scard-body">'
-          + '<div class="scard-row2"><div><label>Локация</label><input data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="location" value="' + esc(row.location) + '"></div><div><label>План</label><input data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="shot" value="' + esc(row.shot) + '"></div></div>'
-          + '<label>Что в кадре</label><textarea data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="inFrame" rows="2"' + (row.inFrameH ? ' style="height:' + row.inFrameH + 'px"' : '') + '>' + esc(row.inFrame) + '</textarea>'
-          + '<label>Звук / реплики</label><textarea data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="sound" rows="2"' + (row.soundH ? ' style="height:' + row.soundH + 'px"' : '') + '>' + esc(row.sound) + '</textarea>'
-          + (row.img
-              ? '<div class="story-img-wrap"><img src="' + row.img + '" data-action="openImg"><button class="rm" data-action="delScriptImg" data-id="' + v.id + '" data-row="' + row.id + '">убрать фото</button></div>'
-              : '<button class="add-img" data-action="addScriptImg" data-id="' + v.id + '" data-row="' + row.id + '">＋ фото</button>')
-          + '<div class="loc-row"><span class="loc-label">Локация:</span>'
-          + '<button class="loc-dot yellow' + (loc === 'yellow' ? ' on' : '') + '" data-action="setLoc" data-id="' + v.id + '" data-row="' + row.id + '" data-color="yellow" title="Жёлтая"></button>'
-          + '<button class="loc-dot purple' + (loc === 'purple' ? ' on' : '') + '" data-action="setLoc" data-id="' + v.id + '" data-row="' + row.id + '" data-color="purple" title="Фиолетовая"></button>'
-          + '<button class="loc-dot green' + (loc === 'green' ? ' on' : '') + '" data-action="setLoc" data-id="' + v.id + '" data-row="' + row.id + '" data-color="green" title="Зелёная"></button>'
-          + '</div>'
-          + '</div>'
-          + '</div>';
-      });
-      h += '</div>';
-      h += '<button class="add-row" data-action="addScriptRow" data-id="' + v.id + '">+ добавить кадр</button>';
+      var scriptMode = v.scriptMode || 'manual';
+      h += '<div class="script-mode-grid">'
+        + '<button class="script-mode' + (scriptMode === 'photo' ? ' on' : '') + '" data-action="setScriptMode" data-mode="photo">вставить фотку</button>'
+        + '<button class="script-mode' + (scriptMode === 'manual' ? ' on' : '') + '" data-action="setScriptMode" data-mode="manual">писать вручную</button>'
+        + '<button class="script-mode' + (scriptMode === 'constructor' ? ' on' : '') + '" data-action="setScriptMode" data-mode="constructor">конструктор сценария</button>'
+        + '</div>';
+      if (scriptMode === 'photo') {
+        h += '<div class="plot-box script-photo">' + (v.scriptImage ? '<img src="' + esc(v.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ вставить фотку сценария</button>') + '</div>';
+      } else if (scriptMode === 'constructor') {
+        var cr = ensureConstructorRows(v);
+        h += '<div class="constructor-wrap"><table class="constructor-table"><thead><tr><th>номер</th><th>локация</th><th>план</th><th>что в кадре</th><th>звук</th><th>допы</th></tr></thead><tbody>';
+        cr.forEach(function (r, i) {
+          h += '<tr><td class="cnum">' + (i + 1) + '</td>'
+            + '<td><textarea data-bind="constructor" data-id="' + esc(v.id) + '" data-row="' + i + '" data-field="location">' + esc(r.location || '') + '</textarea></td>'
+            + '<td><textarea data-bind="constructor" data-id="' + esc(v.id) + '" data-row="' + i + '" data-field="shot">' + esc(r.shot || '') + '</textarea></td>'
+            + '<td><textarea data-bind="constructor" data-id="' + esc(v.id) + '" data-row="' + i + '" data-field="inFrame">' + esc(r.inFrame || '') + '</textarea></td>'
+            + '<td><textarea data-bind="constructor" data-id="' + esc(v.id) + '" data-row="' + i + '" data-field="sound">' + esc(r.sound || '') + '</textarea></td>'
+            + '<td><textarea data-bind="constructor" data-id="' + esc(v.id) + '" data-row="' + i + '" data-field="notes">' + esc(r.notes || '') + '</textarea></td></tr>';
+        });
+        h += '</tbody></table><button class="add-row" data-action="applyConstructor" data-id="' + esc(v.id) + '">OK</button></div>';
+      } else {
+        h += '<div class="script-cards">';
+        (v.script || []).forEach(function (row, i) {
+          var loc = (row.color === 'yellow' || row.color === 'purple' || row.color === 'green') ? row.color : '';
+          var summary = [row.location, row.inFrame].filter(Boolean).join(' · ');
+          if (summary.length > 40) summary = summary.slice(0, 40) + '…';
+          h += '<div class="scard' + (row.collapsed ? ' collapsed' : '') + (loc ? ' loc-' + loc : '') + '" data-drag="script" data-id="' + esc(row.id) + '">'
+            + '<div class="scard-head" data-action="toggleScript" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '">'
+            + '<span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span>'
+            + '<span class="scard-num"><span class="chev">' + (row.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span>'
+            + '<span class="scard-summary">' + esc(summary) + '</span>'
+            + '<button class="btn-del" data-action="delScriptRow" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '">✕</button>'
+            + '</div>'
+            + '<div class="scard-body">'
+            + '<div class="scard-row2"><div><label>Локация</label><input data-bind="sf" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-field="location" value="' + esc(row.location) + '"></div><div><label>План</label><input data-bind="sf" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-field="shot" value="' + esc(row.shot) + '"></div></div>'
+            + '<label>Что в кадре</label><textarea data-bind="sf" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-field="inFrame" rows="2"' + (row.inFrameH ? ' style="height:' + row.inFrameH + 'px"' : '') + '>' + esc(row.inFrame) + '</textarea>'
+            + '<label>Звук / реплики</label><textarea data-bind="sf" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-field="sound" rows="2"' + (row.soundH ? ' style="height:' + row.soundH + 'px"' : '') + '>' + esc(row.sound) + '</textarea>'
+            + '<label>Допы / комментарии</label><textarea data-bind="sf" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-field="notes" rows="2">' + esc(row.notes || '') + '</textarea>'
+            + (row.img
+                ? '<div class="story-img-wrap"><img src="' + esc(row.img) + '" data-action="openImg"><button class="rm" data-action="delScriptImg" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '">убрать фото</button></div>'
+                : '<button class="add-img" data-action="addScriptImg" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '">＋ фото</button>')
+            + '<div class="loc-row"><span class="loc-label">Локация:</span>'
+            + '<button class="loc-dot yellow' + (loc === 'yellow' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-color="yellow" title="Жёлтая"></button>'
+            + '<button class="loc-dot purple' + (loc === 'purple' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-color="purple" title="Фиолетовая"></button>'
+            + '<button class="loc-dot green' + (loc === 'green' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-color="green" title="Зелёная"></button>'
+            + '</div>'
+            + '</div>'
+            + '</div>';
+        });
+        h += '</div>';
+        h += '<button class="add-row" data-action="addScriptRow" data-id="' + esc(v.id) + '">+ добавить кадр</button>';
+      }
     } else {
       h += '<div class="story-list">';
       (v.storyboard || []).forEach(function (item, i) {
         h += '<div class="story-item' + (item.collapsed ? ' collapsed' : '') + '">'
-          + '<div class="story-head" data-action="toggleStory" data-id="' + v.id + '" data-row="' + item.id + '">'
+          + '<div class="story-head" data-action="toggleStory" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '">'
           + '<span class="story-num"><span class="chev">' + (item.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span>'
-          + '<button class="btn-del" data-action="delStory" data-id="' + v.id + '" data-row="' + item.id + '">✕</button>'
+          + '<button class="btn-del" data-action="delStory" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '">✕</button>'
           + '</div>'
           + '<div class="story-body">'
-          + '<input data-bind="st" data-id="' + v.id + '" data-row="' + item.id + '" value="' + esc(item.text) + '" placeholder="Описание кадра…">'
+          + '<input data-bind="st" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '" value="' + esc(item.text) + '" placeholder="Описание кадра…">'
           + (item.img
-              ? '<div class="story-img-wrap"><img src="' + item.img + '" data-action="openImg"><button class="rm" data-action="delStoryImg" data-id="' + v.id + '" data-row="' + item.id + '">убрать фото</button></div>'
-              : '<button class="add-img" data-action="addStoryImg" data-id="' + v.id + '" data-row="' + item.id + '">＋ фото</button>')
+              ? '<div class="story-img-wrap"><img src="' + esc(item.img) + '" data-action="openImg"><button class="rm" data-action="delStoryImg" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '">убрать фото</button></div>'
+              : '<button class="add-img" data-action="addStoryImg" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '">＋ фото</button>')
           + '</div>'
           + '</div>';
       });
       h += '</div>';
-      h += '<button class="add-row" data-action="addStory" data-id="' + v.id + '">+ добавить кадр</button>';
+      h += '<button class="add-row" data-action="addStory" data-id="' + esc(v.id) + '">+ добавить кадр</button>';
     }
 
     h += '<div class="save-hint">Всё сохраняется автоматически · назад — «← Назад»</div>';
@@ -767,7 +937,14 @@
     else if (a === 'openClient') { clearSearch(); route = { screen: 'client', clientId: btn.dataset.id }; render(); }
     else if (a === 'backHome') { clearSearch(); route = { screen: 'home' }; render(); }
     else if (a === 'setViewMode') { viewMode = btn.dataset.view === 'videos' ? 'videos' : 'groups'; render(); }
-    else if (a === 'openArchive') { clearSearch(); route = { screen: 'archive', clientId: route.clientId }; render(); }
+    else if (a === 'openArchive') { clearSearch(); selectMode = false; selected = []; route = { screen: 'archive', clientId: route.clientId }; render(); }
+    else if (a === 'openShootingDays') { clearSearch(); route = { screen: 'shootingDays', clientId: route.clientId }; render(); }
+    else if (a === 'backShootingDays') { clearSearch(); route = { screen: 'shootingDays', clientId: route.clientId }; render(); }
+    else if (a === 'addShootingDay') { addShootingDay(state, route.clientId, '', '', ''); save(); render(); }
+    else if (a === 'openShootingDay') { clearSearch(); route = { screen: 'shootingDay', clientId: route.clientId, dayId: btn.dataset.id }; render(); }
+    else if (a === 'toggleShootingPicker') { route.picking = !route.picking; render(); }
+    else if (a === 'addShootingDayVideoPick') { addVideoToShootingDay(state, route.dayId, btn.dataset.id); save(); render(); }
+    else if (a === 'removeShootingDayVideo') { removeVideoFromShootingDay(state, route.dayId, btn.dataset.id); save(); render(); }
     else if (a === 'setOrient') { currentOrientation = btn.dataset.o; render(); }
     else if (a === 'addGroup') {
       showModal({ title: 'Новая группа', input: true, placeholder: 'Название (объект, тема…)', okLabel: 'Добавить', onOk: function (name) {
@@ -797,6 +974,18 @@
         save(); render();
       }});
     }
+    else if (a === 'addShootingDayVideo') {
+      var d = findShootingDay(route.dayId);
+      if (!d) return;
+      var g = state.groups.filter(function (x) { return x.clientId === d.clientId && !x.archived; })[0];
+      if (!g) { g = { id: uid(), clientId: d.clientId, name: 'Общее' }; state.groups.push(g); }
+      var nums = state.videos.filter(function (v) { return v.groupId === g.id; }).map(function (v) { return parseInt(v.title, 10); }).filter(function (n) { return !isNaN(n); });
+      var next = (nums.length ? Math.max.apply(null, nums) : 0) + 1;
+      var nv = { id: uid(), clientId: d.clientId, groupId: g.id, title: String(next), orientation: 'v', plot: '', script: [], storyboard: [], planned: true };
+      state.videos.push(nv);
+      addVideoToShootingDay(state, d.id, nv.id);
+      save(); render();
+    }
     else if (a === 'addVideo') {
       var g = findGroup(route.groupId);
       if (!g) return;
@@ -810,12 +999,14 @@
     else if (a === 'openVideo') {
       if (selectMode) { toggleSelected(btn.dataset.id); render(); return; }
       var v = findVideo(btn.dataset.id);
-      clearSearch(); route = { screen: 'video', videoId: btn.dataset.id, clientId: v ? v.clientId : route.clientId }; currentTab = 'script'; render();
+      clearSearch(); route = { screen: 'video', videoId: btn.dataset.id, clientId: v ? v.clientId : route.clientId, from: route.screen, fromView: viewMode }; currentTab = 'script'; render();
     }
     else if (a === 'backClient') { clearSearch(); route = { screen: 'client', clientId: route.clientId }; render(); }
     else if (a === 'backGroup') {
       var v = findVideo(route.videoId);
-      clearSearch(); route = { screen: 'group', clientId: v.clientId, groupId: v.groupId };
+      clearSearch();
+      if (route.from === 'client' && route.fromView === 'videos') route = { screen: 'client', clientId: v.clientId };
+      else route = { screen: 'group', clientId: v.clientId, groupId: v.groupId };
       render();
     }
     else if (a === 'deleteVideo') {
@@ -871,10 +1062,15 @@
         ct.name = nm; save(); render();
       }});
     }
+    else if (a === 'setScriptMode') { var v = findVideo(route.videoId); if (v) { v.scriptMode = btn.dataset.mode; save(); render(); } }
+    else if (a === 'applyConstructor') {
+      var v = findVideo(btn.dataset.id);
+      if (v) { v.script = constructorRowsToScript(v.constructorRows || []); v.scriptMode = 'manual'; save(); render(); }
+    }
     else if (a === 'addScriptRow') {
       var v = findVideo(btn.dataset.id);
       v.script = v.script || [];
-      v.script.push({ id: uid(), location: '', shot: '', inFrame: '', sound: '', collapsed: true, color: '' });
+      v.script.push({ id: uid(), location: '', shot: '', inFrame: '', sound: '', notes: '', collapsed: true, color: '' });
       save(); render();
     }
     else if (a === 'delScriptRow') {
@@ -919,6 +1115,8 @@
         save(); render();
       }});
     }
+    else if (a === 'addScriptPhoto') { pendingImage = { videoId: findVideo(route.videoId) ? findVideo(route.videoId).id : '', kind: 'scriptPhoto' }; imgInput.click(); }
+    else if (a === 'delScriptPhoto') { var v = findVideo(route.videoId); if (v) { v.scriptImage = ''; save(); render(); } }
     else if (a === 'addScriptImg') {
       pendingImage = { videoId: btn.dataset.id, rowId: btn.dataset.row, script: true };
       imgInput.click();
@@ -973,7 +1171,7 @@
     else if (a === 'importData') { importInput.click(); }
     else if (a === 'shareLink') {
       var url = shareUrl();
-      try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(function () {}); } catch (e) {}
       showModal({ title: 'Поделиться ссылкой', input: true, value: url, okLabel: 'OK', cancelable: false });
     }
   });
@@ -985,6 +1183,16 @@
     }
     else if (el.dataset.bind === 'reference') {
       var v = findVideo(el.dataset.id); v.reference = el.value; save();
+    }
+    else if (el.dataset.bind === 'day') {
+      var d = findShootingDay(el.dataset.id);
+      if (d) { d[el.dataset.field] = el.value; save(); }
+    }
+    else if (el.dataset.bind === 'constructor') {
+      var v = findVideo(el.dataset.id);
+      v.constructorRows = Array.isArray(v.constructorRows) ? v.constructorRows : [];
+      var idx = parseInt(el.dataset.row, 10);
+      if (v.constructorRows[idx]) { v.constructorRows[idx][el.dataset.field] = el.value; save(); }
     }
     else if (el.dataset.bind === 'sf') {
       var v = findVideo(el.dataset.id);
@@ -1110,7 +1318,7 @@
     var others = state.clients.filter(function (c) { return c.id !== currentClientId; });
     var h = '';
     if (type === 'group' && findGroup(id) && findGroup(id).archived) {
-      h += '<div class="ctx-item" data-action="unarchiveGroup" data-id="' + id + '">Удалить из архива</div>';
+      h += '<div class="ctx-item" data-action="unarchiveGroup" data-id="' + esc(id) + '">Удалить из архива</div>';
     }
     h += '<div class="ctx-title">Переместить к клиенту:</div>';
     if (!others.length) h += '<div class="ctx-item muted">нет других клиентов</div>';
@@ -1118,14 +1326,14 @@
       if (type === 'video') {
         var cg = state.groups.filter(function (g) { return g.clientId === c.id; });
         if (!cg.length) {
-          h += '<div class="ctx-item" data-action="moveItem" data-type="' + type + '" data-id="' + id + '" data-client="' + c.id + '" data-group="">' + esc(c.name) + ' · (новая «Общее»)</div>';
+          h += '<div class="ctx-item" data-action="moveItem" data-type="' + esc(type) + '" data-id="' + esc(id) + '" data-client="' + esc(c.id) + '" data-group="">' + esc(c.name) + ' · (новая «Общее»)</div>';
         } else {
           cg.forEach(function (g) {
-            h += '<div class="ctx-item" data-action="moveItem" data-type="' + type + '" data-id="' + id + '" data-client="' + c.id + '" data-group="' + g.id + '">' + esc(c.name) + ' · ' + esc(g.name) + '</div>';
+            h += '<div class="ctx-item" data-action="moveItem" data-type="' + esc(type) + '" data-id="' + esc(id) + '" data-client="' + esc(c.id) + '" data-group="' + esc(g.id) + '">' + esc(c.name) + ' · ' + esc(g.name) + '</div>';
           });
         }
       } else {
-        h += '<div class="ctx-item" data-action="moveItem" data-type="' + type + '" data-id="' + id + '" data-client="' + c.id + '">' + esc(c.name) + '</div>';
+        h += '<div class="ctx-item" data-action="moveItem" data-type="' + esc(type) + '" data-id="' + esc(id) + '" data-client="' + esc(c.id) + '">' + esc(c.name) + '</div>';
       }
     });
     ctxMenu.innerHTML = h;
@@ -1186,7 +1394,7 @@
     reader.onload = function () {
       try {
         var s = JSON.parse(reader.result);
-        if (s && s.clients) { state = s; save(); render(); }
+        if (s && Array.isArray(s.clients)) { state = normalizeState(s); save(); render(); }
         else showModal({ title: 'Ошибка', msg: 'Не похоже на файл органайзера.', cancelable: false });
       } catch (err) { showModal({ title: 'Ошибка', msg: 'Не удалось прочитать файл.', cancelable: false }); }
     };
@@ -1208,6 +1416,13 @@
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         var dataUrl = canvas.toDataURL('image/jpeg', 0.75);
         var v = findVideo(target.videoId);
+        if (target.kind === 'scriptPhoto') {
+          if (totalImageBytes() - (v.scriptImage ? v.scriptImage.length : 0) + dataUrl.length > IMG_TOTAL_MAX) {
+            showModal({ title: 'Лимит картинок', msg: 'Слишком много фото — хранилище браузера (~5 МБ) переполнится. Убери часть фото.', cancelable: false });
+            return;
+          }
+          v.scriptImage = dataUrl; save(); render(); return;
+        }
         var list = target.script ? (v.script || []) : (v.storyboard || []);
         var row = list.filter(function (r) { return r.id === target.rowId; })[0];
         var existing = (row && row.img) ? row.img.length : 0;
@@ -1242,7 +1457,7 @@
     }
     v.script = v.script || [];
     var sid = uid();
-    v.script.push({ id: sid, location: '', shot: '', inFrame: '', sound: '', collapsed: false, color: '' });
+    v.script.push({ id: sid, location: '', shot: '', inFrame: '', sound: '', notes: '', collapsed: false, color: '' });
     return { videoId: v.id, rowId: sid, script: true };
   }
   document.addEventListener('paste', function (e) {
