@@ -598,8 +598,8 @@
           + '</div>'
           + '<div class="scard-body">'
           + '<div class="scard-row2"><div><label>Локация</label><input data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="location" value="' + esc(row.location) + '"></div><div><label>План</label><input data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="shot" value="' + esc(row.shot) + '"></div></div>'
-          + '<label>Что в кадре</label><textarea data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="inFrame" rows="2">' + esc(row.inFrame) + '</textarea>'
-          + '<label>Звук / реплики</label><textarea data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="sound" rows="2">' + esc(row.sound) + '</textarea>'
+          + '<label>Что в кадре</label><textarea data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="inFrame" rows="2"' + (row.inFrameH ? ' style="height:' + row.inFrameH + 'px"' : '') + '>' + esc(row.inFrame) + '</textarea>'
+          + '<label>Звук / реплики</label><textarea data-bind="sf" data-id="' + v.id + '" data-row="' + row.id + '" data-field="sound" rows="2"' + (row.soundH ? ' style="height:' + row.soundH + 'px"' : '') + '>' + esc(row.sound) + '</textarea>'
           + (row.img
               ? '<div class="story-img-wrap"><img src="' + row.img + '" data-action="openImg"><button class="rm" data-action="delScriptImg" data-id="' + v.id + '" data-row="' + row.id + '">убрать фото</button></div>'
               : '<button class="add-img" data-action="addScriptImg" data-id="' + v.id + '" data-row="' + row.id + '">＋ фото</button>')
@@ -901,6 +901,19 @@
       var row = v.storyboard.filter(function (r) { return r.id === el.dataset.row; })[0];
       if (row) { row.text = el.value; save(); }
     }
+  });
+
+  // сохранить ручной размер полей сценария при пересборке
+  app.addEventListener('mouseup', function (e) {
+    var el = e.target;
+    if (el.tagName !== 'TEXTAREA' || el.dataset.bind !== 'sf') return;
+    var v = findVideo(el.dataset.id);
+    if (!v) return;
+    var row = v.script.filter(function (r) { return r.id === el.dataset.row; })[0];
+    if (!row) return;
+    var hkey = el.dataset.field + 'H';
+    var h = el.offsetHeight;
+    if (row[hkey] !== h) { row[hkey] = h; save(); }
   });
 
   app.addEventListener('change', function (e) {
