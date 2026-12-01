@@ -268,7 +268,14 @@
     s.groups = Array.isArray(s.groups) ? s.groups.filter(function (g) { return g && typeof g === 'object' && typeof g.id === 'string'; }) : [];
     s.videos = Array.isArray(s.videos) ? s.videos.filter(function (v) { return v && typeof v === 'object' && typeof v.id === 'string'; }) : [];
     s.shootingDays = Array.isArray(s.shootingDays) ? s.shootingDays.filter(function (d) { return d && typeof d === 'object' && typeof d.id === 'string'; }) : [];
-    s.shootingDays.forEach(function (d) { d.videoIds = Array.isArray(d.videoIds) ? d.videoIds : []; });
+    s.shootingDays.forEach(function (d) {
+      d.videoIds = Array.isArray(d.videoIds) ? d.videoIds : [];
+      if (!Array.isArray(d.items)) {
+        d.items = d.videoIds.map(function (id) { return { id: uid(), type: 'video', videoId: id, time: '', comment: '' }; });
+      }
+      d.items = d.items.filter(function (i) { return i && typeof i === 'object' && typeof i.id === 'string'; });
+      syncDayItems(d);
+    });
     var cts = Array.isArray(s.contentTypes) ? s.contentTypes.filter(function (t) { return t && typeof t === 'object' && typeof t.id === 'string'; }) : [];
     s.contentTypes = cts.length ? cts : defaultContentTypes();
     s.contentTypes.forEach(function (t) { if (t.color === '#8e8e93' || !sanitizeColor(t.color)) t.color = sanitizeColor(t.color) || '#ff6482'; });
@@ -382,31 +389,75 @@
   function archiveGroup(id) { var g = findGroup(id); if (g) g.archived = true; }
   function unarchiveGroup(id) { var g = findGroup(id); if (g) g.archived = false; }
   function findShootingDay(id) { return (state.shootingDays || []).filter(function (d) { return d.id === id; })[0]; }
+  function syncDayItems(d) {
+    d.items = Array.isArray(d.items) ? d.items : [];
+    d.videoIds = d.items.filter(function (i) { return i && i.type === 'video'; }).map(function (i) { return i.videoId; });
+    return d.items;
+  }
   function addShootingDay(state, clientId, date, time, location) {
     state.shootingDays = state.shootingDays || [];
-    var day = { id: uid(), clientId: clientId, date: date || '', time: time || '', location: location || '', videoIds: [] };
+    var day = { id: uid(), clientId: clientId, date: date || '', time: time || '', location: location || '', videoIds: [], items: [] };
     state.shootingDays.push(day);
     return day;
   }
   function addVideoToShootingDay(state, dayId, videoId) {
     var day = (state.shootingDays || []).filter(function (d) { return d.id === dayId; })[0];
     if (!day) return false;
-    day.videoIds = day.videoIds || [];
+    syncDayItems(day);
     if (day.videoIds.indexOf(videoId) !== -1) return false;
-    day.videoIds.push(videoId);
+    day.items.push({ id: uid(), type: 'video', videoId: videoId, time: '', comment: '' });
+    syncDayItems(day);
     return true;
   }
   function removeVideoFromShootingDay(state, dayId, videoId) {
     var day = (state.shootingDays || []).filter(function (d) { return d.id === dayId; })[0];
     if (!day || !day.videoIds) return false;
-    var idx = day.videoIds.indexOf(videoId);
-    if (idx === -1) return false;
-    day.videoIds.splice(idx, 1);
-    return true;
+    syncDayItems(day);
+    var before = day.items.length;
+    day.items = day.items.filter(function (i) { return !(i.type === 'video' && i.videoId === videoId); });
+    syncDayItems(day);
+    return day.items.length !== before;
+  }
+  function addEmptyBlock(state, dayId) {
+    var day = (state.shootingDays || []).filter(function (d) { return d.id === dayId; })[0];
+    if (!day) return null;
+    syncDayItems(day);
+    var block = { id: uid(), type: 'block', time: '', comment: '', title: '' };
+    day.items.push(block);
+    syncDayItems(day);
+    return block;
+  }
+  function removeEmptyBlock(state, dayId, blockId) {
+    var day = (state.shootingDays || []).filter(function (d) { return d.id === dayId; })[0];
+    if (!day) return false;
+    syncDayItems(day);
+    var before = day.items.length;
+    day.items = day.items.filter(function (i) { return !(i.type === 'block' && i.id === blockId); });
+    syncDayItems(day);
+    return day.items.length !== before;
+  }
+  function moveDayItem(state, dayId, dragId, targetId) {
+    var day = (state.shootingDays || []).filter(function (d) { return d.id === dayId; })[0];
+    if (!day) return;
+    reorderList(syncDayItems(day), dragId, targetId);
+    syncDayItems(day);
   }
   function activeShootingVideos(state) {
     var archived = (state.groups || []).filter(function (g) { return g.archived; }).map(function (g) { return g.id; });
     return (state.videos || []).filter(function (v) { return archived.indexOf(v.groupId) === -1; });
+  }
+  function normalizeTimeInput(s) {
+    s = String(s || '');
+    var compact = s.replace(/\s+/g, '');
+    if (/^\d{4}$/.test(compact)) return compact.slice(0, 2) + ':' + compact.slice(2);
+    if (/^\d{1,2}[.:]\d{2}$/.test(compact)) { var p = compact.split(/[.:]/); return (p[0].length === 1 ? '0' + p[0] : p[0]) + ':' + p[1]; }
+    return s;
+  }
+  function normalizeTimeString(s) {
+    s = String(s || '');
+    s = s.replace(/(^|[^\d])(\d{1,2})\.(\d{2})(?!\d)/g, '$1$2:$3');
+    s = s.replace(/(^|[^\d])(\d{4})(?!\d)/g, function (m, pre, digits) { return pre + digits.slice(0, 2) + ':' + digits.slice(2); });
+    return s;
   }
   function ctypeOf(id) { return state.contentTypes.filter(function (t) { return t.id === id; })[0] || null; }
   var IMG_TOTAL_MAX = 3 * 1024 * 1024;
@@ -712,12 +763,10 @@
     else {
       h += '<div class="vgrid">';
       days.forEach(function (d) {
-        var ids = d.videoIds || [];
-        var planned = ids.filter(function (id) { var v = findVideo(id); return v && v.planned && !v.done; }).length;
-        var done = ids.filter(function (id) { var v = findVideo(id); return v && v.done; }).length;
+        var items = syncDayItems(d);
         h += '<div class="vcard groupcard" data-action="openShootingDay" data-id="' + esc(d.id) + '">'
-          + '<div class="vt-row"><span class="vt">' + esc(d.date || 'Без даты') + ' · ' + esc(d.time || 'время не задано') + '</span><span class="gcount">' + ids.length + '</span></div>'
-          + '<div class="grow"><span class="vt">' + esc(d.location || 'Локация не задана') + '</span><span class="gstats"><span class="gstat plan">' + planned + '</span><span class="gstat done">' + done + '</span></span></div>'
+          + '<div class="vt-row"><span class="vt">' + esc(d.date || 'Без даты') + ' · ' + esc(d.time || 'время не задано') + '</span><span class="gcount">' + items.length + '</span></div>'
+          + '<div class="grow"><span class="vt">' + esc(d.location || 'Локация не задана') + '</span></div>'
           + '</div>';
       });
       h += '</div>';
@@ -729,9 +778,9 @@
     var d = findShootingDay(route.dayId);
     if (!d) { route = { screen: 'shootingDays', clientId: route.clientId }; render(); return; }
     var ids = d.videoIds || [];
-    var h = '<div class="topbar"><button class="btn btn-back" data-action="backShootingDays">← Назад</button><div class="title">Съёмочный день</div><button class="btn btn-add" data-action="addShootingDayVideo">+ ролик</button><button class="btn btn-add" data-action="toggleShootingPicker">+ добавить</button></div>';
-    h += '<div class="plot-box"><div class="scard-row2"><div><label>Дата</label><input data-bind="day" data-id="' + esc(d.id) + '" data-field="date" value="' + esc(d.date || '') + '" placeholder="2026-12-02"></div><div><label>Время</label><input data-bind="day" data-id="' + esc(d.id) + '" data-field="time" value="' + esc(d.time || '') + '" placeholder="10:00"></div></div><label>Локация</label><input data-bind="day" data-id="' + esc(d.id) + '" data-field="location" value="' + esc(d.location || '') + '" placeholder="Коворкинг"></div>';
-    h += '<div class="sumline">Запланировано ' + ids.length + ' · добавлено ' + ids.filter(function (id) { return !!findVideo(id); }).length + ' · не добавлено ' + (activeShootingVideos(state).filter(function (v) { return v.clientId === d.clientId && ids.indexOf(v.id) === -1; }).length) + '</div>';
+    var items = syncDayItems(d);
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backShootingDays">← Назад</button><div class="title">Съёмочный день</div><button class="btn btn-add" data-action="toggleShootingPicker">+ добавить</button><button class="btn btn-add" data-action="addEmptyBlock">+ пустой блок</button></div>';
+    h += '<div class="plot-box"><div class="scard-row2"><div><label>Дата</label><input type="date" data-bind="day" data-id="' + esc(d.id) + '" data-field="date" value="' + esc(d.date || '') + '"></div><div><label>Время</label><input type="text" inputmode="numeric" data-bind="day" data-id="' + esc(d.id) + '" data-field="time" value="' + esc(d.time || '') + '" placeholder="1100 или 11:00"></div></div><label>Локация</label><input data-bind="day" data-id="' + esc(d.id) + '" data-field="location" value="' + esc(d.location || '') + '" placeholder="Коворкинг"></div>';
 
     if (route.picking) {
       var candidates = activeShootingVideos(state).filter(function (v) { return v.clientId === d.clientId && matchQ(v.title); });
@@ -743,16 +792,28 @@
       h += '</div></div>';
     }
 
-    h += '<div class="vgrid">';
-    ids.forEach(function (id) {
-      var v = findVideo(id);
-      if (!v) return;
-      var g = findGroup(v.groupId);
-      var status = v.done ? 'сделано' : (v.planned ? 'план' : (v.idea ? 'идея' : 'не планировать'));
-      h += '<div class="vcard"><div class="vt-row"><span class="vt">' + esc(v.title || 'Без названия') + '</span><span class="gcount">' + status + '</span><button class="btn-del" data-action="removeShootingDayVideo" data-id="' + esc(v.id) + '" title="Убрать из дня">✕</button></div><div class="grow"><span class="vt">' + esc(g ? g.name : 'Общее') + '</span><span class="gstats"><span class="gstat plan" title="План">' + (v.planned ? 1 : 0) + '</span><span class="gstat done" title="Сделано">' + (v.done ? 1 : 0) + '</span></span></div></div>';
-    });
+    h += '<div class="vgrid day-items">';
+    items.forEach(function (item) { h += renderDayItem(d, item); });
     h += '</div>';
     app.innerHTML = h;
+  }
+
+  function renderDayItem(d, item) {
+    var video = item.type === 'video' ? findVideo(item.videoId) : null;
+    var group = video ? findGroup(video.groupId) : null;
+    var title = item.type === 'block' ? (item.title || '') : esc(video ? (video.title || 'Без названия') : 'Ролик');
+    var dataAction = item.type === 'video' ? ' data-action="openVideo" data-video-id="' + esc(item.videoId) + '"' : '';
+    var removeAction = item.type === 'block' ? 'removeEmptyBlock' : 'removeShootingDayVideo';
+    var removeId = item.type === 'block' ? item.id : item.videoId;
+    var h = '<div class="vcard day-item" data-drag="dayItem" data-id="' + esc(item.id) + '" data-day="' + esc(d.id) + '"' + dataAction + '>'
+      + '<div class="vt-row"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span>';
+    if (item.type === 'block') h += '<input class="day-title" data-bind="dayItem" data-id="' + esc(item.id) + '" data-field="title" value="' + esc(item.title || '') + '" placeholder="Пустой блок">';
+    else h += '<span class="vt">' + title + '</span><span class="group-label">' + esc(group ? group.name : 'Общее') + '</span>';
+    h += '<button class="btn-del" data-action="' + removeAction + '" data-id="' + esc(removeId) + '" title="Убрать из дня">✕</button></div>'
+      + '<div class="scard-row2"><div><label>Примерное время</label><input data-bind="dayItem" data-id="' + esc(item.id) + '" data-field="time" value="' + esc(item.time || '') + '" placeholder="с 1100 до 1140"></div><div></div></div>'
+      + '<label>Комментарий</label><textarea data-bind="dayItem" data-id="' + esc(item.id) + '" data-field="comment" rows="2">' + esc(item.comment || '') + '</textarea>'
+      + '</div>';
+    return h;
   }
 
   function renderGroup() {
@@ -901,6 +962,7 @@
   app.addEventListener('click', function (e) {
     if (e.target.closest('label.chk')) return;
     if (e.target.closest('[data-drag-handle]')) return;
+    if (e.target.closest('input, textarea, select')) return;
     var btn = e.target.closest('[data-action]');
     if (!btn) return;
     var a = btn.dataset.action;
@@ -945,6 +1007,8 @@
     else if (a === 'toggleShootingPicker') { route.picking = !route.picking; render(); }
     else if (a === 'addShootingDayVideoPick') { addVideoToShootingDay(state, route.dayId, btn.dataset.id); save(); render(); }
     else if (a === 'removeShootingDayVideo') { removeVideoFromShootingDay(state, route.dayId, btn.dataset.id); save(); render(); }
+    else if (a === 'addEmptyBlock') { addEmptyBlock(state, route.dayId); save(); render(); }
+    else if (a === 'removeEmptyBlock') { removeEmptyBlock(state, route.dayId, btn.dataset.id); save(); render(); }
     else if (a === 'setOrient') { currentOrientation = btn.dataset.o; render(); }
     else if (a === 'addGroup') {
       showModal({ title: 'Новая группа', input: true, placeholder: 'Название (объект, тема…)', okLabel: 'Добавить', onOk: function (name) {
@@ -997,9 +1061,10 @@
       save(); render();
     }
     else if (a === 'openVideo') {
-      if (selectMode) { toggleSelected(btn.dataset.id); render(); return; }
-      var v = findVideo(btn.dataset.id);
-      clearSearch(); route = { screen: 'video', videoId: btn.dataset.id, clientId: v ? v.clientId : route.clientId, from: route.screen, fromView: viewMode }; currentTab = 'script'; render();
+      var vid = btn.dataset.videoId || btn.dataset.id;
+      if (selectMode) { toggleSelected(vid); render(); return; }
+      var v = findVideo(vid);
+      clearSearch(); route = { screen: 'video', videoId: vid, clientId: v ? v.clientId : route.clientId, from: route.screen, fromView: viewMode }; currentTab = 'script'; render();
     }
     else if (a === 'backClient') { clearSearch(); route = { screen: 'client', clientId: route.clientId }; render(); }
     else if (a === 'backGroup') {
@@ -1186,7 +1251,20 @@
     }
     else if (el.dataset.bind === 'day') {
       var d = findShootingDay(el.dataset.id);
-      if (d) { d[el.dataset.field] = el.value; save(); }
+      if (d) {
+        var value = el.dataset.field === 'time' ? normalizeTimeInput(el.value) : el.value;
+        if (el.dataset.field === 'time' && value !== el.value) el.value = value;
+        d[el.dataset.field] = value; save();
+      }
+    }
+    else if (el.dataset.bind === 'dayItem') {
+      var d = findShootingDay(route.dayId);
+      var item = d ? syncDayItems(d).filter(function (i) { return i.id === el.dataset.id; })[0] : null;
+      if (item) {
+        var val = el.dataset.field === 'time' ? normalizeTimeString(el.value) : el.value;
+        if (el.dataset.field === 'time' && val !== el.value) el.value = val;
+        item[el.dataset.field] = val; save();
+      }
     }
     else if (el.dataset.bind === 'constructor') {
       var v = findVideo(el.dataset.id);
@@ -1265,6 +1343,8 @@
       reorderVideos(route.groupId, currentOrientation, dragId, targetId);
     } else if (type === 'group') {
       reorderGroups(route.clientId, dragId, targetId);
+    } else if (type === 'dayItem') {
+      moveDayItem(state, route.dayId, dragId, targetId);
     }
   }
 

@@ -29,7 +29,7 @@ function load(names, prelude = '', sandbox = {}) {
 
 test('shooting day: add day, add existing video once, remove video, keep rollik', () => {
   const sandbox = {};
-  const api = load(['addShootingDay', 'addVideoToShootingDay', 'removeVideoFromShootingDay'], 'function uid(){ return "id" + (++c); } var c = 0;', sandbox);
+  const api = load(['addShootingDay', 'addVideoToShootingDay', 'removeVideoFromShootingDay', 'syncDayItems'], 'function uid(){ return "id" + (++c); } var c = 0;', sandbox);
   const state = { shootingDays: [], videos: [{ id: 'v1', clientId: 'c', groupId: 'g', title: 'X' }] };
   const day = api.addShootingDay(state, 'c', '2026-12-02', '10:00', 'Коворкинг');
   assert.ok(day.id);
