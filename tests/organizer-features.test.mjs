@@ -55,7 +55,7 @@ test('refs: separate top-level folder, + client, + ref item fields', () => {
   assert.ok(html.includes('data-bind="ref"') && html.includes('data-field="url"'));
   assert.ok(html.includes('👁'));
   assert.ok(html.includes('👤'));
-  assert.ok(html.includes('data-field="canShootOneHour"'));
+  assert.ok(html.includes('data-action="toggleCanShootOneHour"'));
   assert.ok(html.includes('Наша адаптация'));
 });
 
