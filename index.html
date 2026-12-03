@@ -48,6 +48,9 @@
   .view-toggle button.on { background:#e8e8ec; color:#0c0c0e; }
   .archive-row { border-style:dashed; }
   .archive-row.drag-over { border-color:var(--red) !important; }
+  .client-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .client-action-stack { display:flex; flex-direction:column; gap:10px; }
+  .client-action-stack .btn { width:100%; }
   .group-label { color:var(--muted); font-size:12px; margin-left:6px; }
   .rbtn { flex:none; background:transparent; border:none; color:var(--muted); font-size:15px; padding:2px 6px; border-radius:6px; }
   .rbtn:hover { color:var(--fg); background:#2a2a2e; }
@@ -101,6 +104,9 @@
   .plot-box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
   .plot-box label { display:block; font-size:12px; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:.4px; }
   .plot-box textarea { width:100%; background:transparent; border:none; outline:none; resize:vertical; font-size:16px; line-height:1.5; min-height:56px; }
+  .plot-box input { width:100%; background:#101014; border:1px solid var(--line); border-radius:8px; padding:9px 10px; outline:none; color:var(--fg); font-size:14px; margin-top:4px; }
+  .plot-box input:focus { border-color:var(--red); }
+  .format-name-box label { margin-bottom:0; }
   .ref-box input { width:100%; background:transparent; border:1px solid var(--line); border-radius:8px; padding:9px 10px; outline:none; color:var(--fg); font-size:14px; margin-top:4px; }
   .ref-box input:focus { border-color:var(--red); }
   .ref-link { display:block; margin-top:8px; font-size:12px; color:var(--red); word-break:break-all; text-decoration:none; }
@@ -118,6 +124,11 @@
   .ref-stats { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; font-size:12px; font-weight:600; }
   .ref-small-btn { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:4px 8px; font-size:12px; font-weight:600; }
   .ref-small-btn.on { background:#e8e8ec; color:#0c0c0e; }
+  .ref-answer { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px; margin:6px 0; font-size:12px; font-weight:600; color:var(--muted); }
+  .ref-answer-btns { display:inline-flex; gap:6px; }
+  .ref-answer-btn { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:4px 9px; font-size:12px; font-weight:600; min-width:46px; }
+  .ref-answer-btn.yes.on { background:rgba(48,209,88,.18); color:var(--green); border-color:var(--green); }
+  .ref-answer-btn.no.on { background:rgba(255,59,48,.18); color:var(--red); border-color:var(--red); }
   .ref-stat-input { width:72px; max-width:18vw; padding:4px 6px !important; font-size:12px !important; }
   .ref-format { min-height:42px; height:42px; }
 
@@ -287,7 +298,10 @@
     s.groups = Array.isArray(s.groups) ? s.groups.filter(function (g) { return g && typeof g === 'object' && typeof g.id === 'string'; }) : [];
     s.videos = Array.isArray(s.videos) ? s.videos.filter(function (v) { return v && typeof v === 'object' && typeof v.id === 'string'; }) : [];
     s.refs = Array.isArray(s.refs) ? s.refs.filter(function (r) { return r && typeof r === 'object' && typeof r.id === 'string'; }) : [];
-    s.refs.forEach(function (r) { r.items = Array.isArray(r.items) ? r.items.filter(function (i) { return i && typeof i === 'object' && typeof i.id === 'string'; }) : []; });
+    s.refs.forEach(function (r) {
+      if (!r.clientId && s.clients.length) r.clientId = s.clients[0].id;
+      r.items = Array.isArray(r.items) ? r.items.filter(function (i) { return i && typeof i === 'object' && typeof i.id === 'string'; }) : [];
+    });
     s.formats = Array.isArray(s.formats) ? s.formats.filter(function (f) { return f && typeof f === 'object' && typeof f.id === 'string'; }) : [];
     s.formats.forEach(function (f) { f.script = Array.isArray(f.script) ? f.script : []; f.storyboard = Array.isArray(f.storyboard) ? f.storyboard : []; });
     s.shootingDays = Array.isArray(s.shootingDays) ? s.shootingDays.filter(function (d) { return d && typeof d === 'object' && typeof d.id === 'string'; }) : [];
@@ -670,9 +684,10 @@
   }
 
   function renderRefs() {
-    var h = '<div class="topbar"><button class="btn btn-back" data-action="showClients">← Назад</button><div class="title">Рефы</div><button class="btn btn-add" data-action="addRef">+ клиент</button><button class="btn btn-ghost" data-action="showClients">Мои клиенты</button></div>';
-    var refs = (state.refs || []).filter(function (r) { return matchQ(r.name); });
-    if (!(state.refs || []).length) h += '<div class="empty">Пока нет рефов. Нажми «+ клиент».</div>';
+    var clientRefs = (state.refs || []).filter(function (r) { return r.clientId === route.clientId; });
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backClient">← Назад</button><div class="title">Рефы</div><button class="btn btn-add" data-action="addRef" title="Добавить рефы" aria-label="Добавить рефы">+ рефы</button></div>';
+    var refs = clientRefs.filter(function (r) { return matchQ(r.name); });
+    if (!clientRefs.length) h += '<div class="empty">Пока нет рефов. Нажми «+ рефы».</div>';
     else if (!refs.length) h += '<div class="empty">Ничего не найдено.</div>';
     else {
       h += '<div class="clist">';
@@ -686,7 +701,7 @@
 
   function renderRef() {
     var r = (state.refs || []).filter(function (x) { return x.id === route.refId; })[0];
-    if (!r) { route = { screen: 'refs' }; render(); return; }
+    if (!r) { route = { screen: 'refs', clientId: route.clientId }; render(); return; }
     var h = '<div class="topbar"><button class="btn btn-back" data-action="showRefs">← Назад</button><div class="title">' + esc(r.name) + '</div><button class="btn btn-add" data-action="addRefItem">+ реф</button></div>';
     var items = (r.items || []).filter(function (item) { return matchQ(item.url) || matchQ(item.format) || matchQ(item.phrase) || matchQ(item.hook) || matchQ(item.adaptation) || matchQ(item.comments); });
     if (!(r.items || []).length) h += '<div class="empty">Папка для анализа. Нажми «+ реф».</div>';
@@ -714,9 +729,15 @@
       h += '<div class="ref-stats">'
         + '<span>👁</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="views" value="' + esc(item.views || '') + '" placeholder="просмотры">'
         + '<span>👤</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="followers" value="' + esc(item.followers || '') + '" placeholder="подписчики">'
-        + '<button class="ref-small-btn' + (profile ? ' on' : '') + '" data-action="toggleProfileAccount" data-id="' + esc(item.id) + '">' + (profile ? 'профильный аккаунт: да' : 'профильный аккаунт: нет') + '</button>'
-        + '<button class="ref-small-btn' + (canHour ? ' on' : '') + '" data-action="toggleCanShootOneHour" data-id="' + esc(item.id) + '">' + (canHour ? 'снимем за час: да' : 'не снимем за час: нет') + '</button>'
         + '</div>'
+        + '<div class="ref-answer"><span>Снимается за час</span><span class="ref-answer-btns">'
+        + '<button class="ref-answer-btn yes' + (canHour ? ' on' : '') + '" data-action="toggleCanShootOneHour" data-value="true" data-id="' + esc(item.id) + '">Да</button>'
+        + '<button class="ref-answer-btn no' + (!canHour ? ' on' : '') + '" data-action="toggleCanShootOneHour" data-value="false" data-id="' + esc(item.id) + '">Нет</button>'
+        + '</span></div>'
+        + '<div class="ref-answer"><span>Профильный аккаунт</span><span class="ref-answer-btns">'
+        + '<button class="ref-answer-btn yes' + (profile ? ' on' : '') + '" data-action="toggleProfileAccount" data-value="true" data-id="' + esc(item.id) + '">Да</button>'
+        + '<button class="ref-answer-btn no' + (!profile ? ' on' : '') + '" data-action="toggleProfileAccount" data-value="false" data-id="' + esc(item.id) + '">Нет</button>'
+        + '</span></div>'
         + '<label>Формат</label><input class="ref-format" data-bind="ref" data-id="' + esc(item.id) + '" data-field="format" value="' + esc(item.format || item.phrase || '') + '" placeholder="одна фраза">'
         + '<label>Хук</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="hook" rows="2">' + esc(item.hook || '') + '</textarea>'
         + '<label>Наша адаптация</label><textarea data-bind="ref" data-id="' + esc(item.id) + '" data-field="adaptation" rows="2">' + esc(item.adaptation || '') + '</textarea>'
@@ -729,7 +750,11 @@
   function renderClient() {
     var c = findClient(route.clientId);
     if (!c) { route = { screen: 'home' }; render(); return; }
-    var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + esc(c.id) + '" title="Переименовать">' + esc(c.name) + '</div><button class="btn btn-add" data-action="addGroup">+ группа</button><button class="btn btn-add" data-action="openShootingDays">Спланировать съёмочный день</button><button class="btn btn-ghost" data-action="openFormats">Форматы</button><button class="btn btn-ghost" data-action="showRefs">Рефы</button></div>';
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + esc(c.id) + '" title="Переименовать">' + esc(c.name) + '</div></div>'
+      + '<div class="client-actions">'
+      + '<div class="client-action-stack"><button class="btn btn-add" data-action="addGroup">+ группа</button><button class="btn btn-add" data-action="showRefs">Рефы</button></div>'
+      + '<div class="client-action-stack"><button class="btn btn-add" data-action="openShootingDays">Спланировать съёмочный день</button><button class="btn btn-add" data-action="openFormats">Форматы</button></div>'
+      + '</div>';
     var groups = state.groups.filter(function (g) { return g.clientId === c.id; });
     var activeGroups = groups.filter(function (g) { return !g.archived; });
     var archivedGroups = groups.filter(function (g) { return g.archived; });
@@ -854,20 +879,25 @@
     if (!formats.length) h += '<div class="empty">Пока нет форматов. Нажми «+ формат» или «+ добавить формат».</div><div class="empty"><button class="btn btn-add" data-action="addFormat">+ добавить формат</button></div>';
     else {
       h += '<div class="vgrid">';
-      formats.forEach(function (f) {
-        h += '<div class="vcard format-row" data-action="openFormat" data-id="' + esc(f.id) + '"><div class="vt-row"><span class="vt">' + esc(f.name || 'Без названия') + '</span><span class="gcount">' + ((f.script || []).length) + '</span></div></div>';
-      });
+      formats.forEach(function (f) { h += renderFormatRow(f); });
       h += '</div>';
     }
     app.innerHTML = h;
+  }
+
+  function renderFormatRow(f) {
+    return '<div class="vcard format-row" data-action="openFormat" data-id="' + esc(f.id) + '">'
+      + '<div class="vt-row"><span class="vt">' + esc(f.name || 'Без названия') + '</span><button class="rbtn" data-action="renameFormatInline" data-id="' + esc(f.id) + '" title="Переименовать">✎</button></div>'
+      + '<div class="grow"><span class="gcount">' + ((f.script || []).length) + '</span><button class="btn-del" data-action="deleteFormat" data-id="' + esc(f.id) + '" title="Удалить формат">✕</button></div>'
+      + '</div>';
   }
 
   function renderFormat() {
     var f = findFormat(route.formatId);
     if (!f) { route = { screen: 'formats', clientId: route.clientId }; render(); return; }
     var h = '<div class="topbar"><button class="btn btn-back" data-action="backFormats">← Назад</button><div class="title">Формат</div></div>';
-    h += '<div class="plot-box"><label>Название формата</label><input data-bind="formatName" data-id="' + esc(f.id) + '" value="' + esc(f.name || '') + '" placeholder="Шоу, комменты, ..."></div>';
-    h += '<div class="plot-box"><label>Сюжет</label><textarea data-bind="plot" data-id="' + esc(f.id) + '" placeholder="О чём формат в двух словах…">' + esc(f.plot || '') + '</textarea></div>';
+    h += '<div class="plot-box format-name-box"><label>Название формата</label><input data-bind="formatName" data-id="' + esc(f.id) + '" value="' + esc(f.name || '') + '" placeholder="Шоу, комменты, ..."></div>';
+    h += '<div class="plot-box"><label>суть формата</label><textarea data-bind="plot" data-id="' + esc(f.id) + '" placeholder="о чём формат в двух словах?">' + esc(f.plot || '') + '</textarea></div>';
     h += '<div class="plot-box ref-box"><label>Референс</label><input data-bind="reference" data-id="' + esc(f.id) + '" value="' + esc(f.reference || '') + '" placeholder="Ссылка на видео-референс…">' + (normalizeUrl(f.reference) ? '<a class="ref-link" href="' + esc(normalizeUrl(f.reference)) + '" target="_blank" rel="noopener">' + esc(f.reference) + '</a>' : '') + '</div>';
     h += '<div class="tabs"><button class="' + (currentTab === 'script' ? 'on' : '') + '" data-action="setTab" data-t="script">Сценарий</button><button class="' + (currentTab === 'story' ? 'on' : '') + '" data-action="setTab" data-t="story">Раскадровка</button></div>';
     if (currentTab === 'script') {
@@ -1156,15 +1186,15 @@
         render();
       }});
     }
-    else if (a === 'showRefs') { clearSearch(); route = { screen: 'refs' }; render(); }
+    else if (a === 'showRefs') { clearSearch(); route = { screen: 'refs', clientId: route.clientId }; render(); }
     else if (a === 'showClients') { clearSearch(); route = { screen: 'home' }; render(); }
     else if (a === 'addRef') {
-      showModal({ title: 'Новые рефы', input: true, placeholder: 'Рефы Эдуард', okLabel: 'Добавить', onOk: function (name) {
+      showModal({ title: 'Новая папка', input: true, placeholder: 'Название', okLabel: 'Добавить', onOk: function (name) {
         name = (name || '').trim(); if (!name) return;
-        state.refs = state.refs || []; state.refs.push({ id: uid(), name: name, items: [] }); save(); render();
+        state.refs = state.refs || []; state.refs.push({ id: uid(), clientId: route.clientId, name: name, items: [] }); save(); render();
       }});
     }
-    else if (a === 'openRef') { clearSearch(); route = { screen: 'ref', refId: btn.dataset.id }; render(); }
+    else if (a === 'openRef') { clearSearch(); route = { screen: 'ref', refId: btn.dataset.id, clientId: route.clientId }; render(); }
     else if (a === 'removeRefItem') {
       var r = (state.refs || []).filter(function (x) { return (x.items || []).some(function (i) { return i.id === btn.dataset.id; }); })[0];
       if (r) { r.items = r.items.filter(function (i) { return i.id !== btn.dataset.id; }); save(); render(); }
@@ -1177,12 +1207,12 @@
     else if (a === 'toggleCanShootOneHour') {
       var r = (state.refs || []).filter(function (x) { return (x.items || []).some(function (i) { return i.id === btn.dataset.id; }); })[0];
       var item = r ? r.items.filter(function (i) { return i.id === btn.dataset.id; })[0] : null;
-      if (item) { item.canShootOneHour = !(item.canShootOneHour === true || item.canShootOneHour === 'да'); save(); render(); }
+      if (item) { item.canShootOneHour = btn.dataset.value !== undefined ? btn.dataset.value === 'true' : !(item.canShootOneHour === true || item.canShootOneHour === 'да'); save(); render(); }
     }
     else if (a === 'toggleProfileAccount') {
       var r = (state.refs || []).filter(function (x) { return (x.items || []).some(function (i) { return i.id === btn.dataset.id; }); })[0];
       var item = r ? r.items.filter(function (i) { return i.id === btn.dataset.id; })[0] : null;
-      if (item) { item.profileAccount = !(item.profileAccount === true || item.profileAccount === 'да'); save(); render(); }
+      if (item) { item.profileAccount = btn.dataset.value !== undefined ? btn.dataset.value === 'true' : !(item.profileAccount === true || item.profileAccount === 'да'); save(); render(); }
     }
     else if (a === 'addRefItem') {
       var r = (state.refs || []).filter(function (x) { return x.id === route.refId; })[0]; if (!r) return;
@@ -1202,6 +1232,20 @@
       }});
     }
     else if (a === 'openFormat') { clearSearch(); route = { screen: 'format', clientId: route.clientId, formatId: btn.dataset.id }; render(); }
+    else if (a === 'renameFormatInline') {
+      var renameFormat = findFormat(btn.dataset.id); if (!renameFormat) return;
+      showModal({ title: 'Название формата', input: true, value: renameFormat.name || '', okLabel: 'Сохранить', onOk: function (t) {
+        t = (t || '').trim(); if (!t) return;
+        renameFormat.name = t; save(); render();
+      }});
+    }
+    else if (a === 'deleteFormat') {
+      var deleteFormat = findFormat(btn.dataset.id); if (!deleteFormat) return;
+      showModal({ title: 'Удалить формат?', msg: 'Формат «' + (deleteFormat.name || 'Без названия') + '» будет удалён.', okLabel: 'Удалить', onOk: function () {
+        state.formats = (state.formats || []).filter(function (x) { return x.id !== deleteFormat.id; });
+        save(); render();
+      }});
+    }
     else if (a === 'openShootingDays') { clearSearch(); route = { screen: 'shootingDays', clientId: route.clientId }; render(); }
     else if (a === 'backShootingDays') { clearSearch(); route = { screen: 'shootingDays', clientId: route.clientId }; render(); }
     else if (a === 'addShootingDay') { addShootingDay(state, route.clientId, '', '', ''); save(); render(); }

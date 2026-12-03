@@ -46,7 +46,7 @@ test('shooting day: add day, add existing video once, remove video, keep rollik'
   assert.equal(state.videos.length, 1);
 });
 
-test('refs: separate top-level folder, + client, + ref item fields', () => {
+test('refs: client button, add ref item fields', () => {
   const html = readFileSync(new URL('../organizer.html', import.meta.url), 'utf8');
   assert.ok(html.includes('data-action="showRefs"'));
   assert.ok(html.includes('function renderRefs()'));
