@@ -183,6 +183,9 @@
   .script-mode { background:var(--card); color:var(--muted); border:1px solid var(--line); border-radius:12px; padding:14px; font-weight:600; }
   .script-mode.on { background:#e8e8ec; color:#0c0c0e; }
   .script-photo img { display:block; width:100%; height:auto; border-radius:10px; }
+  .photo-tools { display:inline-flex; gap:4px; vertical-align:middle; margin-left:4px; }
+  .photo-btn { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:8px; padding:4px 8px; font-size:13px; font-weight:600; }
+  .photo-small img { max-width:120px !important; width:auto; height:auto; }
   .pdf-name { font-weight:600; margin-bottom:8px; word-break:break-all; }
   .pdf-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
   .pdf-head .pdf-name { flex:1; min-width:0; }
@@ -902,6 +905,10 @@
       + '</div>';
   }
 
+  function photoTools() {
+    return '<span class="photo-tools"><button class="photo-btn" data-action="openImg" title="Открыть крупно">🔍</button><button class="photo-btn" data-action="togglePhotoSmall" title="Сделать маленькой">−</button></span>';
+  }
+
   function renderFormat() {
     var f = findFormat(route.formatId);
     if (!f) { route = { screen: 'formats', clientId: route.clientId }; render(); return; }
@@ -917,7 +924,7 @@
         + '<button class="script-mode' + (scriptMode === 'manual' ? ' on' : '') + '" data-action="setScriptMode" data-mode="manual">писать вручную</button>'
         + '<button class="script-mode' + (scriptMode === 'constructor' ? ' on' : '') + '" data-action="setScriptMode" data-mode="constructor">конструктор сценария</button>'
         + '<button class="script-mode' + (scriptMode === 'pdf' ? ' on' : '') + '" data-action="setScriptMode" data-mode="pdf">вставить PDF</button></div>';
-      if (scriptMode === 'photo') h += '<div class="plot-box script-photo">' + (f.scriptImage ? '<img src="' + esc(f.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
+      if (scriptMode === 'photo') h += '<div class="plot-box script-photo">' + (f.scriptImage ? '<img src="' + esc(f.scriptImage) + '" data-action="openImg">' + photoTools() + '<button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
       else if (scriptMode === 'pdf') h += '<div class="plot-box script-pdf">' + (f.scriptPdf ? '<div class="pdf-head"><div class="pdf-name">' + esc(f.scriptPdfName || 'Сценарий.pdf') + '</div><button class="btn btn-ghost ref-collapse" data-action="toggleScriptPdfCollapse" title="' + (f.scriptPdfCollapsed ? 'Развернуть PDF' : 'Свернуть PDF') + '">' + (f.scriptPdfCollapsed ? '▸' : '▾') + '</button></div>' + (f.scriptPdfCollapsed ? '' : '<iframe class="pdf-viewer" src="' + esc(f.scriptPdf) + '" title="' + esc(f.scriptPdfName || 'Сценарий PDF') + '"></iframe>') + '<button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
       else if (scriptMode === 'constructor') {
         var cr = ensureConstructorRows(f);
@@ -935,7 +942,7 @@
             + '<div class="scard-head" data-action="toggleScript" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span><span class="scard-num"><span class="chev">' + (row.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span><span class="scard-summary">' + esc(summary) + '</span><button class="btn-del" data-action="delScriptRow" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">✕</button></div>'
             + '<div class="scard-body"><div class="scard-row2"><div><label>Локация</label><input data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="location" value="' + esc(row.location) + '"></div><div><label>План</label><input data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="shot" value="' + esc(row.shot) + '"></div></div>'
             + '<label>Что в кадре</label><textarea data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="inFrame" rows="2">' + esc(row.inFrame) + '</textarea><label>Звук / реплики</label><textarea data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="sound" rows="2">' + esc(row.sound) + '</textarea><label>Допы / комментарии</label><textarea data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="notes" rows="2">' + esc(row.notes || '') + '</textarea>'
-            + (row.img ? '<div class="story-img-wrap"><img src="' + esc(row.img) + '" data-action="openImg"><button class="rm" data-action="delScriptImg" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">убрать фото</button></div>' : '<button class="add-img" data-action="addScriptImg" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">＋ фото</button>')
+            + (row.img ? '<div class="story-img-wrap"><img src="' + esc(row.img) + '" data-action="openImg">' + photoTools() + '<button class="rm" data-action="delScriptImg" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">убрать фото</button></div>' : '<button class="add-img" data-action="addScriptImg" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">＋ фото</button>')
             + '<div class="loc-row"><span class="loc-label">Локация:</span><button class="loc-dot yellow' + (loc === 'yellow' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-color="yellow"></button><button class="loc-dot purple' + (loc === 'purple' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-color="purple"></button><button class="loc-dot green' + (loc === 'green' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-color="green"></button></div></div></div>';
         });
         h += '</div><button class="add-row" data-action="addScriptRow" data-id="' + esc(f.id) + '">+ добавить кадр</button>';
@@ -943,7 +950,7 @@
     } else {
       h += '<div class="story-list">';
       (f.storyboard || []).forEach(function (item, i) {
-        h += '<div class="story-item' + (item.collapsed ? ' collapsed' : '') + '"><div class="story-head" data-action="toggleStory" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '"><span class="story-num"><span class="chev">' + (item.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span><button class="btn-del" data-action="delStory" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">✕</button></div><div class="story-body"><input data-bind="st" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '" value="' + esc(item.text) + '" placeholder="Описание кадра…">' + (item.img ? '<div class="story-img-wrap"><img src="' + esc(item.img) + '" data-action="openImg"><button class="rm" data-action="delStoryImg" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">убрать фото</button></div>' : '<button class="add-img" data-action="addStoryImg" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">＋ фото</button>') + '</div></div>';
+        h += '<div class="story-item' + (item.collapsed ? ' collapsed' : '') + '"><div class="story-head" data-action="toggleStory" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '"><span class="story-num"><span class="chev">' + (item.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span><button class="btn-del" data-action="delStory" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">✕</button></div><div class="story-body"><input data-bind="st" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '" value="' + esc(item.text) + '" placeholder="Описание кадра…">' + (item.img ? '<div class="story-img-wrap"><img src="' + esc(item.img) + '" data-action="openImg">' + photoTools() + '<button class="rm" data-action="delStoryImg" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">убрать фото</button></div>' : '<button class="add-img" data-action="addStoryImg" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">＋ фото</button>') + '</div></div>';
       });
       h += '</div><button class="add-row" data-action="addStory" data-id="' + esc(f.id) + '">+ добавить кадр</button>';
     }
@@ -1087,7 +1094,7 @@
         + '<button class="script-mode' + (scriptMode === 'pdf' ? ' on' : '') + '" data-action="setScriptMode" data-mode="pdf">вставить PDF</button>'
         + '</div>';
       if (scriptMode === 'photo') {
-        h += '<div class="plot-box script-photo">' + (v.scriptImage ? '<img src="' + esc(v.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
+        h += '<div class="plot-box script-photo">' + (v.scriptImage ? '<img src="' + esc(v.scriptImage) + '" data-action="openImg">' + photoTools() + '<button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
       } else if (scriptMode === 'pdf') {
         h += '<div class="plot-box script-pdf">' + (v.scriptPdf ? '<div class="pdf-head"><div class="pdf-name">' + esc(v.scriptPdfName || 'Сценарий.pdf') + '</div><button class="btn btn-ghost ref-collapse" data-action="toggleScriptPdfCollapse" title="' + (v.scriptPdfCollapsed ? 'Развернуть PDF' : 'Свернуть PDF') + '">' + (v.scriptPdfCollapsed ? '▸' : '▾') + '</button></div>' + (v.scriptPdfCollapsed ? '' : '<iframe class="pdf-viewer" src="' + esc(v.scriptPdf) + '" title="' + esc(v.scriptPdfName || 'Сценарий PDF') + '"></iframe>') + '<button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
       } else if (scriptMode === 'constructor') {
@@ -1121,7 +1128,7 @@
             + '<label>Звук / реплики</label><textarea data-bind="sf" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-field="sound" rows="2"' + (row.soundH ? ' style="height:' + row.soundH + 'px"' : '') + '>' + esc(row.sound) + '</textarea>'
             + '<label>Допы / комментарии</label><textarea data-bind="sf" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-field="notes" rows="2">' + esc(row.notes || '') + '</textarea>'
             + (row.img
-                ? '<div class="story-img-wrap"><img src="' + esc(row.img) + '" data-action="openImg"><button class="rm" data-action="delScriptImg" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '">убрать фото</button></div>'
+                ? '<div class="story-img-wrap"><img src="' + esc(row.img) + '" data-action="openImg">' + photoTools() + '<button class="rm" data-action="delScriptImg" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '">убрать фото</button></div>'
                 : '<button class="add-img" data-action="addScriptImg" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '">＋ фото</button>')
             + '<div class="loc-row"><span class="loc-label">Локация:</span>'
             + '<button class="loc-dot yellow' + (loc === 'yellow' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(v.id) + '" data-row="' + esc(row.id) + '" data-color="yellow" title="Жёлтая"></button>'
@@ -1145,7 +1152,7 @@
           + '<div class="story-body">'
           + '<input data-bind="st" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '" value="' + esc(item.text) + '" placeholder="Описание кадра…">'
           + (item.img
-              ? '<div class="story-img-wrap"><img src="' + esc(item.img) + '" data-action="openImg"><button class="rm" data-action="delStoryImg" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '">убрать фото</button></div>'
+              ? '<div class="story-img-wrap"><img src="' + esc(item.img) + '" data-action="openImg">' + photoTools() + '<button class="rm" data-action="delStoryImg" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '">убрать фото</button></div>'
               : '<button class="add-img" data-action="addStoryImg" data-id="' + esc(v.id) + '" data-row="' + esc(item.id) + '">＋ фото</button>')
           + '</div>'
           + '</div>';
@@ -1480,8 +1487,15 @@
       save();
     }
     else if (a === 'openImg') {
-      lightboxImg.src = btn.src;
+      var img = btn.tagName === 'IMG' ? btn : btn.querySelector('img');
+      if (!img) { var wrap = btn.closest('.story-img-wrap, .script-photo, .photo-wrap'); img = wrap ? wrap.querySelector('img') : null; }
+      if (!img) return;
+      lightboxImg.src = img.src;
       lightbox.style.display = 'flex';
+    }
+    else if (a === 'togglePhotoSmall') {
+      var photoWrap = btn.closest('.story-img-wrap, .script-photo, .photo-wrap');
+      if (photoWrap) { var small = photoWrap.classList.toggle('photo-small'); btn.textContent = small ? '+' : '−'; btn.title = small ? 'Сделать большой' : 'Сделать маленькой'; }
     }
     else if (a === 'exportData') {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
