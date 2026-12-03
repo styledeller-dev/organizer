@@ -275,7 +275,7 @@
       { id: 'ct4', name: 'Запуск', color: '#ff9f0a' }
     ];
   }
-  function empty() { return { clients: [], groups: [], videos: [], contentTypes: defaultContentTypes(), shootingDays: [] }; }
+  function empty() { return { clients: [], groups: [], videos: [], contentTypes: defaultContentTypes(), shootingDays: [], formats: [], refs: [] }; }
   function sanitizeColor(c) {
     c = String(c == null ? '' : c).trim();
     return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c) ? c : '';
@@ -288,6 +288,8 @@
     s.videos = Array.isArray(s.videos) ? s.videos.filter(function (v) { return v && typeof v === 'object' && typeof v.id === 'string'; }) : [];
     s.refs = Array.isArray(s.refs) ? s.refs.filter(function (r) { return r && typeof r === 'object' && typeof r.id === 'string'; }) : [];
     s.refs.forEach(function (r) { r.items = Array.isArray(r.items) ? r.items.filter(function (i) { return i && typeof i === 'object' && typeof i.id === 'string'; }) : []; });
+    s.formats = Array.isArray(s.formats) ? s.formats.filter(function (f) { return f && typeof f === 'object' && typeof f.id === 'string'; }) : [];
+    s.formats.forEach(function (f) { f.script = Array.isArray(f.script) ? f.script : []; f.storyboard = Array.isArray(f.storyboard) ? f.storyboard : []; });
     s.shootingDays = Array.isArray(s.shootingDays) ? s.shootingDays.filter(function (d) { return d && typeof d === 'object' && typeof d.id === 'string'; }) : [];
     s.shootingDays.forEach(function (d) {
       d.videoIds = Array.isArray(d.videoIds) ? d.videoIds : [];
@@ -407,6 +409,8 @@
   function findClient(id) { return state.clients.filter(function (c) { return c.id === id; })[0]; }
   function findVideo(id) { return state.videos.filter(function (v) { return v.id === id; })[0]; }
   function findGroup(id) { return state.groups.filter(function (g) { return g.id === id; })[0]; }
+  function findFormat(id) { return (state.formats || []).filter(function (f) { return f.id === id; })[0]; }
+  function findScenario(id) { return findVideo(id) || findFormat(id); }
   function archiveGroup(id) { var g = findGroup(id); if (g) g.archived = true; }
   function unarchiveGroup(id) { var g = findGroup(id); if (g) g.archived = false; }
   function findShootingDay(id) { return (state.shootingDays || []).filter(function (d) { return d.id === id; })[0]; }
@@ -495,6 +499,12 @@
     var total = 0;
     state.videos.forEach(function (v) {
       if (v.scriptImage) total += v.scriptImage.length;
+      (v.storyboard || []).forEach(function (item) { if (item.img) total += item.img.length; });
+      (v.script || []).forEach(function (item) { if (item.img) total += item.img.length; });
+    });
+    (state.formats || []).forEach(function (v) {
+      if (v.scriptImage) total += v.scriptImage.length;
+      if (v.scriptPdf) total += v.scriptPdf.length;
       (v.storyboard || []).forEach(function (item) { if (item.img) total += item.img.length; });
       (v.script || []).forEach(function (item) { if (item.img) total += item.img.length; });
     });
@@ -617,6 +627,8 @@
     else if (route.screen === 'archive') renderArchive();
     else if (route.screen === 'refs') renderRefs();
     else if (route.screen === 'ref') renderRef();
+    else if (route.screen === 'formats') renderFormats();
+    else if (route.screen === 'format') renderFormat();
     else if (route.screen === 'shootingDays') renderShootingDays();
     else if (route.screen === 'shootingDay') renderShootingDay();
     else if (route.screen === 'group') renderGroup();
@@ -624,7 +636,7 @@
   }
 
   function renderHome() {
-    var h = '<div class="topbar"><div class="title">Мои клиенты</div><button class="btn btn-add" data-action="addClient">+ клиент</button><button class="btn btn-ghost" data-action="showRefs">Рефы</button></div>';
+    var h = '<div class="topbar"><div class="title">Мои клиенты</div><button class="btn btn-add" data-action="addClient">+ клиент</button></div>';
     var clients = state.clients.filter(function (c) { return matchQ(c.name); });
     if (!state.clients.length) {
       h += '<div class="empty">Пока нет клиентов. Нажми «+ клиент».</div>';
@@ -717,7 +729,7 @@
   function renderClient() {
     var c = findClient(route.clientId);
     if (!c) { route = { screen: 'home' }; render(); return; }
-    var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + esc(c.id) + '" title="Переименовать">' + esc(c.name) + '</div><button class="btn btn-add" data-action="addGroup">+ группа</button><button class="btn btn-add" data-action="openShootingDays">Спланировать съёмочный день</button></div>';
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + esc(c.id) + '" title="Переименовать">' + esc(c.name) + '</div><button class="btn btn-add" data-action="addGroup">+ группа</button><button class="btn btn-add" data-action="openShootingDays">Спланировать съёмочный день</button><button class="btn btn-ghost" data-action="openFormats">Форматы</button><button class="btn btn-ghost" data-action="showRefs">Рефы</button></div>';
     var groups = state.groups.filter(function (g) { return g.clientId === c.id; });
     var activeGroups = groups.filter(function (g) { return !g.archived; });
     var archivedGroups = groups.filter(function (g) { return g.archived; });
@@ -832,6 +844,71 @@
       + (opts.draggable ? '<span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span>' : '')
       + '</div>'
       + '</div>';
+  }
+
+  function renderFormats() {
+    var c = findClient(route.clientId);
+    if (!c) { route = { screen: 'home' }; render(); return; }
+    var formats = (state.formats || []).filter(function (f) { return f.clientId === c.id; }).filter(function (f) { return matchQ(f.name); });
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backClient">← Назад</button><div class="title">Форматы</div><button class="btn btn-add" data-action="addFormat">+ формат</button></div>';
+    if (!formats.length) h += '<div class="empty">Пока нет форматов. Нажми «+ формат» или «+ добавить формат».</div><div class="empty"><button class="btn btn-add" data-action="addFormat">+ добавить формат</button></div>';
+    else {
+      h += '<div class="vgrid">';
+      formats.forEach(function (f) {
+        h += '<div class="vcard format-row" data-action="openFormat" data-id="' + esc(f.id) + '"><div class="vt-row"><span class="vt">' + esc(f.name || 'Без названия') + '</span><span class="gcount">' + ((f.script || []).length) + '</span></div></div>';
+      });
+      h += '</div>';
+    }
+    app.innerHTML = h;
+  }
+
+  function renderFormat() {
+    var f = findFormat(route.formatId);
+    if (!f) { route = { screen: 'formats', clientId: route.clientId }; render(); return; }
+    var h = '<div class="topbar"><button class="btn btn-back" data-action="backFormats">← Назад</button><div class="title">Формат</div></div>';
+    h += '<div class="plot-box"><label>Название формата</label><input data-bind="formatName" data-id="' + esc(f.id) + '" value="' + esc(f.name || '') + '" placeholder="Шоу, комменты, ..."></div>';
+    h += '<div class="plot-box"><label>Сюжет</label><textarea data-bind="plot" data-id="' + esc(f.id) + '" placeholder="О чём формат в двух словах…">' + esc(f.plot || '') + '</textarea></div>';
+    h += '<div class="plot-box ref-box"><label>Референс</label><input data-bind="reference" data-id="' + esc(f.id) + '" value="' + esc(f.reference || '') + '" placeholder="Ссылка на видео-референс…">' + (normalizeUrl(f.reference) ? '<a class="ref-link" href="' + esc(normalizeUrl(f.reference)) + '" target="_blank" rel="noopener">' + esc(f.reference) + '</a>' : '') + '</div>';
+    h += '<div class="tabs"><button class="' + (currentTab === 'script' ? 'on' : '') + '" data-action="setTab" data-t="script">Сценарий</button><button class="' + (currentTab === 'story' ? 'on' : '') + '" data-action="setTab" data-t="story">Раскадровка</button></div>';
+    if (currentTab === 'script') {
+      var scriptMode = f.scriptMode || 'manual';
+      h += '<div class="script-mode-grid">'
+        + '<button class="script-mode' + (scriptMode === 'photo' ? ' on' : '') + '" data-action="setScriptMode" data-mode="photo">вставить фотку</button>'
+        + '<button class="script-mode' + (scriptMode === 'manual' ? ' on' : '') + '" data-action="setScriptMode" data-mode="manual">писать вручную</button>'
+        + '<button class="script-mode' + (scriptMode === 'constructor' ? ' on' : '') + '" data-action="setScriptMode" data-mode="constructor">конструктор сценария</button>'
+        + '<button class="script-mode' + (scriptMode === 'pdf' ? ' on' : '') + '" data-action="setScriptMode" data-mode="pdf">вставить PDF</button></div>';
+      if (scriptMode === 'photo') h += '<div class="plot-box script-photo">' + (f.scriptImage ? '<img src="' + esc(f.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
+      else if (scriptMode === 'pdf') h += '<div class="plot-box script-pdf">' + (f.scriptPdf ? '<div class="pdf-name">' + esc(f.scriptPdfName || 'Сценарий.pdf') + '</div><iframe class="pdf-viewer" src="' + esc(f.scriptPdf) + '" title="' + esc(f.scriptPdfName || 'Сценарий PDF') + '"></iframe><button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
+      else if (scriptMode === 'constructor') {
+        var cr = ensureConstructorRows(f);
+        h += '<div class="constructor-wrap"><table class="constructor-table"><thead><tr><th>номер</th><th>локация</th><th>план</th><th>что в кадре</th><th>звук</th><th>допы</th></tr></thead><tbody>';
+        cr.forEach(function (r, i) {
+          h += '<tr><td class="cnum">' + (i + 1) + '</td><td><textarea data-bind="constructor" data-id="' + esc(f.id) + '" data-row="' + i + '" data-field="location">' + esc(r.location || '') + '</textarea></td><td><textarea data-bind="constructor" data-id="' + esc(f.id) + '" data-row="' + i + '" data-field="shot">' + esc(r.shot || '') + '</textarea></td><td><textarea data-bind="constructor" data-id="' + esc(f.id) + '" data-row="' + i + '" data-field="inFrame">' + esc(r.inFrame || '') + '</textarea></td><td><textarea data-bind="constructor" data-id="' + esc(f.id) + '" data-row="' + i + '" data-field="sound">' + esc(r.sound || '') + '</textarea></td><td><textarea data-bind="constructor" data-id="' + esc(f.id) + '" data-row="' + i + '" data-field="notes">' + esc(r.notes || '') + '</textarea></td></tr>';
+        });
+        h += '</tbody></table><button class="add-row" data-action="applyConstructor" data-id="' + esc(f.id) + '">OK</button></div>';
+      } else {
+        h += '<div class="script-cards">';
+        (f.script || []).forEach(function (row, i) {
+          var loc = (row.color === 'yellow' || row.color === 'purple' || row.color === 'green') ? row.color : '';
+          var summary = [row.location, row.inFrame].filter(Boolean).join(' · '); if (summary.length > 40) summary = summary.slice(0, 40) + '…';
+          h += '<div class="scard' + (row.collapsed ? ' collapsed' : '') + (loc ? ' loc-' + loc : '') + '" data-drag="script" data-id="' + esc(row.id) + '">'
+            + '<div class="scard-head" data-action="toggleScript" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '"><span class="drag-handle" draggable="true" data-drag-handle="1" title="Перетащить">≡</span><span class="scard-num"><span class="chev">' + (row.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span><span class="scard-summary">' + esc(summary) + '</span><button class="btn-del" data-action="delScriptRow" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">✕</button></div>'
+            + '<div class="scard-body"><div class="scard-row2"><div><label>Локация</label><input data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="location" value="' + esc(row.location) + '"></div><div><label>План</label><input data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="shot" value="' + esc(row.shot) + '"></div></div>'
+            + '<label>Что в кадре</label><textarea data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="inFrame" rows="2">' + esc(row.inFrame) + '</textarea><label>Звук / реплики</label><textarea data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="sound" rows="2">' + esc(row.sound) + '</textarea><label>Допы / комментарии</label><textarea data-bind="sf" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-field="notes" rows="2">' + esc(row.notes || '') + '</textarea>'
+            + (row.img ? '<div class="story-img-wrap"><img src="' + esc(row.img) + '" data-action="openImg"><button class="rm" data-action="delScriptImg" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">убрать фото</button></div>' : '<button class="add-img" data-action="addScriptImg" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '">＋ фото</button>')
+            + '<div class="loc-row"><span class="loc-label">Локация:</span><button class="loc-dot yellow' + (loc === 'yellow' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-color="yellow"></button><button class="loc-dot purple' + (loc === 'purple' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-color="purple"></button><button class="loc-dot green' + (loc === 'green' ? ' on' : '') + '" data-action="setLoc" data-id="' + esc(f.id) + '" data-row="' + esc(row.id) + '" data-color="green"></button></div></div></div>';
+        });
+        h += '</div><button class="add-row" data-action="addScriptRow" data-id="' + esc(f.id) + '">+ добавить кадр</button>';
+      }
+    } else {
+      h += '<div class="story-list">';
+      (f.storyboard || []).forEach(function (item, i) {
+        h += '<div class="story-item' + (item.collapsed ? ' collapsed' : '') + '"><div class="story-head" data-action="toggleStory" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '"><span class="story-num"><span class="chev">' + (item.collapsed ? '▸' : '▾') + '</span> Кадр ' + (i + 1) + '</span><button class="btn-del" data-action="delStory" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">✕</button></div><div class="story-body"><input data-bind="st" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '" value="' + esc(item.text) + '" placeholder="Описание кадра…">' + (item.img ? '<div class="story-img-wrap"><img src="' + esc(item.img) + '" data-action="openImg"><button class="rm" data-action="delStoryImg" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">убрать фото</button></div>' : '<button class="add-img" data-action="addStoryImg" data-id="' + esc(f.id) + '" data-row="' + esc(item.id) + '">＋ фото</button>') + '</div></div>';
+      });
+      h += '</div><button class="add-row" data-action="addStory" data-id="' + esc(f.id) + '">+ добавить кадр</button>';
+    }
+    h += '<div class="save-hint">Всё сохраняется автоматически · назад — «← Назад»</div>';
+    app.innerHTML = h;
   }
 
   function renderShootingDays() {
@@ -1115,6 +1192,16 @@
     else if (a === 'backHome') { clearSearch(); route = { screen: 'home' }; render(); }
     else if (a === 'setViewMode') { viewMode = btn.dataset.view === 'videos' ? 'videos' : 'groups'; render(); }
     else if (a === 'openArchive') { clearSearch(); selectMode = false; selected = []; route = { screen: 'archive', clientId: route.clientId }; render(); }
+    else if (a === 'openFormats') { clearSearch(); route = { screen: 'formats', clientId: route.clientId }; render(); }
+    else if (a === 'backFormats') { clearSearch(); route = { screen: 'formats', clientId: route.clientId }; render(); }
+    else if (a === 'addFormat') {
+      var fc = findClient(route.clientId); if (!fc) return;
+      showModal({ title: 'Новый формат', input: true, placeholder: 'Шоу, комменты, ...', okLabel: 'Добавить', onOk: function (name) {
+        name = (name || '').trim(); if (!name) return;
+        state.formats = state.formats || []; state.formats.push({ id: uid(), clientId: fc.id, name: name, plot: '', reference: '', scriptMode: 'manual', script: [], storyboard: [] }); save(); render();
+      }});
+    }
+    else if (a === 'openFormat') { clearSearch(); route = { screen: 'format', clientId: route.clientId, formatId: btn.dataset.id }; render(); }
     else if (a === 'openShootingDays') { clearSearch(); route = { screen: 'shootingDays', clientId: route.clientId }; render(); }
     else if (a === 'backShootingDays') { clearSearch(); route = { screen: 'shootingDays', clientId: route.clientId }; render(); }
     else if (a === 'addShootingDay') { addShootingDay(state, route.clientId, '', '', ''); save(); render(); }
@@ -1205,7 +1292,7 @@
       }});
     }
     else if (a === 'renameVideoInline') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       showModal({ title: 'Название ролика', input: true, value: v.title, okLabel: 'Сохранить', onOk: function (t) {
         t = (t || '').trim();
         if (!t) return;
@@ -1218,7 +1305,7 @@
       render();
     }
     else if (a === 'togglePrio') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       if (!v) return;
       v.priority = !v.priority;
       save(); render();
@@ -1242,19 +1329,19 @@
         ct.name = nm; save(); render();
       }});
     }
-    else if (a === 'setScriptMode') { var v = findVideo(route.videoId); if (v) { v.scriptMode = btn.dataset.mode; save(); render(); } }
+    else if (a === 'setScriptMode') { var v = findScenario(route.videoId || route.formatId); if (v) { v.scriptMode = btn.dataset.mode; save(); render(); } }
     else if (a === 'applyConstructor') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       if (v) { v.script = constructorRowsToScript(v.constructorRows || []); v.scriptMode = 'manual'; save(); render(); }
     }
     else if (a === 'addScriptRow') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       v.script = v.script || [];
       v.script.push({ id: uid(), location: '', shot: '', inFrame: '', sound: '', notes: '', collapsed: true, color: '' });
       save(); render();
     }
     else if (a === 'delScriptRow') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       var rowId = btn.dataset.row;
       showModal({ title: 'Удалить кадр?', msg: 'Кадр сценария будет удалён.', okLabel: 'Удалить', onOk: function () {
         v.script = v.script.filter(function (r) { return r.id !== rowId; });
@@ -1262,7 +1349,7 @@
       }});
     }
     else if (a === 'toggleScript') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       var row = v.script.filter(function (r) { return r.id === btn.dataset.row; })[0];
       if (!row) return;
       row.collapsed = !row.collapsed;
@@ -1275,36 +1362,36 @@
       save();
     }
     else if (a === 'setLoc') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       var row = v.script.filter(function (r) { return r.id === btn.dataset.row; })[0];
       if (!row) return;
       row.color = (row.color === btn.dataset.color) ? '' : btn.dataset.color;
       save(); render();
     }
     else if (a === 'addStory') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       v.storyboard = v.storyboard || [];
       v.storyboard.push({ id: uid(), text: '', img: '' });
       save(); render();
     }
     else if (a === 'delStory') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       var rowId = btn.dataset.row;
       showModal({ title: 'Удалить кадр?', msg: 'Кадр раскадровки будет удалён.', okLabel: 'Удалить', onOk: function () {
         v.storyboard = v.storyboard.filter(function (r) { return r.id !== rowId; });
         save(); render();
       }});
     }
-    else if (a === 'addScriptPhoto') { pendingImage = { videoId: findVideo(route.videoId) ? findVideo(route.videoId).id : '', kind: 'scriptPhoto' }; imgInput.click(); }
-    else if (a === 'delScriptPhoto') { var v = findVideo(route.videoId); if (v) { v.scriptImage = ''; save(); render(); } }
+    else if (a === 'addScriptPhoto') { var v = findScenario(route.videoId || route.formatId); pendingImage = { videoId: v ? v.id : '', kind: 'scriptPhoto' }; imgInput.click(); }
+    else if (a === 'delScriptPhoto') { var v = findScenario(route.videoId || route.formatId); if (v) { v.scriptImage = ''; save(); render(); } }
     else if (a === 'addScriptPdf') { pdfInput.click(); }
-    else if (a === 'delScriptPdf') { var v = findVideo(route.videoId); if (v) { v.scriptPdf = ''; v.scriptPdfName = ''; save(); render(); } }
+    else if (a === 'delScriptPdf') { var v = findScenario(route.videoId || route.formatId); if (v) { v.scriptPdf = ''; v.scriptPdfName = ''; save(); render(); } }
     else if (a === 'addScriptImg') {
       pendingImage = { videoId: btn.dataset.id, rowId: btn.dataset.row, script: true };
       imgInput.click();
     }
     else if (a === 'delScriptImg') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       var rowId = btn.dataset.row;
       showModal({ title: 'Убрать фото?', msg: 'Картинка кадра будет убрана.', okLabel: 'Убрать', onOk: function () {
         var row = v.script.filter(function (r) { return r.id === rowId; })[0];
@@ -1316,7 +1403,7 @@
       imgInput.click();
     }
     else if (a === 'delStoryImg') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       var rowId = btn.dataset.row;
       showModal({ title: 'Убрать фото?', msg: 'Картинка кадра будет убрана.', okLabel: 'Убрать', onOk: function () {
         var row = v.storyboard.filter(function (r) { return r.id === rowId; })[0];
@@ -1324,7 +1411,7 @@
       }});
     }
     else if (a === 'toggleStory') {
-      var v = findVideo(btn.dataset.id);
+      var v = findScenario(btn.dataset.id);
       var row = v.storyboard.filter(function (r) { return r.id === btn.dataset.row; })[0];
       if (!row) return;
       row.collapsed = !row.collapsed;
@@ -1365,11 +1452,12 @@
 
   app.addEventListener('input', function (e) {
     var el = e.target;
-    if (el.dataset.bind === 'plot') {
-      var v = findVideo(el.dataset.id); v.plot = el.value; save();
+    if (el.dataset.bind === 'formatName') { var f = findFormat(el.dataset.id); if (f) { f.name = el.value; save(); } }
+    else if (el.dataset.bind === 'plot') {
+      var v = findScenario(el.dataset.id); v.plot = el.value; save();
     }
     else if (el.dataset.bind === 'reference') {
-      var v = findVideo(el.dataset.id); v.reference = el.value; save();
+      var v = findScenario(el.dataset.id); v.reference = el.value; save();
     }
     else if (el.dataset.bind === 'day') {
       var d = findShootingDay(el.dataset.id);
@@ -1396,18 +1484,18 @@
       }
     }
     else if (el.dataset.bind === 'constructor') {
-      var v = findVideo(el.dataset.id);
+      var v = findScenario(el.dataset.id);
       v.constructorRows = Array.isArray(v.constructorRows) ? v.constructorRows : [];
       var idx = parseInt(el.dataset.row, 10);
       if (v.constructorRows[idx]) { v.constructorRows[idx][el.dataset.field] = el.value; save(); }
     }
     else if (el.dataset.bind === 'sf') {
-      var v = findVideo(el.dataset.id);
+      var v = findScenario(el.dataset.id);
       var row = v.script.filter(function (r) { return r.id === el.dataset.row; })[0];
       if (row) { row[el.dataset.field] = el.value; save(); }
     }
     else if (el.dataset.bind === 'st') {
-      var v = findVideo(el.dataset.id);
+      var v = findScenario(el.dataset.id);
       var row = v.storyboard.filter(function (r) { return r.id === el.dataset.row; })[0];
       if (row) { row.text = el.value; save(); }
     }
@@ -1417,7 +1505,7 @@
   app.addEventListener('mouseup', function (e) {
     var el = e.target;
     if (el.tagName !== 'TEXTAREA' || el.dataset.bind !== 'sf') return;
-    var v = findVideo(el.dataset.id);
+    var v = findScenario(el.dataset.id);
     if (!v) return;
     var row = v.script.filter(function (r) { return r.id === el.dataset.row; })[0];
     if (!row) return;
@@ -1430,7 +1518,7 @@
     var el = e.target;
     if (el.dataset.bind === 'reference') { render(); return; }
     if (el.tagName !== 'INPUT' || el.type !== 'checkbox') return;
-    var v = findVideo(el.dataset.id);
+    var v = findScenario(el.dataset.id);
     if (!v) return;
     if (el.dataset.bind === 'idea') v.idea = el.checked;
     else if (el.dataset.bind === 'planned') v.planned = el.checked;
@@ -1466,7 +1554,7 @@
   }
   function applyReorder(type, dragId, targetId) {
     if (type === 'script') {
-      var v = findVideo(route.videoId);
+      var v = findScenario(route.videoId || route.formatId);
       reorderList(v.script || [], dragId, targetId);
     } else if (type === 'video') {
       reorderVideos(route.groupId, currentOrientation, dragId, targetId);
@@ -1624,7 +1712,7 @@
         canvas.height = Math.round(img.height * scale);
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         var dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-        var v = findVideo(target.videoId);
+        var v = findScenario(target.videoId);
         if (target.kind === 'scriptPhoto') {
           if (totalImageBytes() - (v.scriptImage ? v.scriptImage.length : 0) + dataUrl.length > IMG_TOTAL_MAX) {
             showModal({ title: 'Лимит картинок', msg: 'Слишком много фото — хранилище браузера (~5 МБ) переполнится. Убери часть фото.', cancelable: false });
@@ -1663,7 +1751,7 @@
   function processPdfFile(file) {
     if (!file) return;
     if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) { showModal({ title: 'Ошибка', msg: 'Нужен PDF-файл.', cancelable: false }); return; }
-    var v = findVideo(route.videoId); if (!v) return;
+    var v = findScenario(route.videoId || route.formatId); if (!v) return;
     var reader = new FileReader();
     reader.onload = function () {
       v.scriptPdf = reader.result;
