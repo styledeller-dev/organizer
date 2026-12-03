@@ -1315,13 +1315,14 @@
       var vid = btn.dataset.videoId || btn.dataset.id;
       if (selectMode) { toggleSelected(vid); render(); return; }
       var v = findVideo(vid);
-      clearSearch(); route = { screen: 'video', videoId: vid, clientId: v ? v.clientId : route.clientId, from: route.screen, fromView: viewMode }; currentTab = 'script'; render();
+      clearSearch(); route = { screen: 'video', videoId: vid, clientId: v ? v.clientId : route.clientId, from: route.screen, fromView: viewMode, dayId: route.dayId }; currentTab = 'script'; render();
     }
     else if (a === 'backClient') { clearSearch(); route = { screen: 'client', clientId: route.clientId }; render(); }
     else if (a === 'backGroup') {
       var v = findVideo(route.videoId);
       clearSearch();
-      if (route.from === 'client' && route.fromView === 'videos') route = { screen: 'client', clientId: v.clientId };
+      if (route.from === 'shootingDay') route = { screen: 'shootingDay', clientId: v.clientId, dayId: route.dayId };
+      else if (route.from === 'client' && route.fromView === 'videos') route = { screen: 'client', clientId: v.clientId };
       else route = { screen: 'group', clientId: v.clientId, groupId: v.groupId };
       render();
     }
