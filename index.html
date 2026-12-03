@@ -48,9 +48,13 @@
   .view-toggle button.on { background:#e8e8ec; color:#0c0c0e; }
   .archive-row { border-style:dashed; }
   .archive-row.drag-over { border-color:var(--red) !important; }
-  .client-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
-  .client-action-stack { display:flex; flex-direction:column; gap:10px; }
-  .client-action-stack .btn { width:100%; }
+  .client-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .client-action-stack { display:flex; flex-direction:column; gap:8px; }
+  .client-action-stack .btn { width:100%; min-height:40px; padding:8px 10px; font-size:13px; }
+  .client-action-stack .btn-group,
+  .client-action-stack .btn-formats { min-height:44px; }
+  .client-action-stack .btn-shooting-day { min-height:58px; font-size:14px; }
+  .client-action-stack .btn-refs { min-height:36px; padding:7px 10px; font-size:12px; }
   .group-label { color:var(--muted); font-size:12px; margin-left:6px; }
   .rbtn { flex:none; background:transparent; border:none; color:var(--muted); font-size:15px; padding:2px 6px; border-radius:6px; }
   .rbtn:hover { color:var(--fg); background:#2a2a2e; }
@@ -752,8 +756,8 @@
     if (!c) { route = { screen: 'home' }; render(); return; }
     var h = '<div class="topbar"><button class="btn btn-back" data-action="backHome">← Назад</button><div class="title clickable" data-action="renameClient" data-id="' + esc(c.id) + '" title="Переименовать">' + esc(c.name) + '</div></div>'
       + '<div class="client-actions">'
-      + '<div class="client-action-stack"><button class="btn btn-add" data-action="addGroup">+ группа</button><button class="btn btn-add" data-action="showRefs">Рефы</button></div>'
-      + '<div class="client-action-stack"><button class="btn btn-add" data-action="openShootingDays">Спланировать съёмочный день</button><button class="btn btn-add" data-action="openFormats">Форматы</button></div>'
+      + '<div class="client-action-stack"><button class="btn btn-add btn-group" data-action="addGroup">+ группа</button><button class="btn btn-add btn-refs" data-action="showRefs">Рефы</button></div>'
+      + '<div class="client-action-stack"><button class="btn btn-add btn-shooting-day" data-action="openShootingDays">Спланировать съёмочный день</button><button class="btn btn-add btn-formats" data-action="openFormats">Форматы</button></div>'
       + '</div>';
     var groups = state.groups.filter(function (g) { return g.clientId === c.id; });
     var activeGroups = groups.filter(function (g) { return !g.archived; });

@@ -83,6 +83,19 @@ test('formats list: bars can be named and deleted with group-like design', () =>
   assert.ok(source.includes("a === 'deleteFormat'"), 'deleteFormat handler exists');
 });
 
+test('client action buttons have distinct compact sizes', () => {
+  const { api, out } = loadRender('renderClient');
+  api.renderClient();
+  assert.ok(out.html.includes('btn-group'), out.html);
+  assert.ok(out.html.includes('btn-refs'), out.html);
+  assert.ok(out.html.includes('btn-shooting-day'), out.html);
+  assert.ok(out.html.includes('btn-formats'), out.html);
+  assert.ok(html.includes('.btn-shooting-day'), 'shooting day has its own size');
+  assert.ok(html.includes('.btn-refs'), 'refs has its own size');
+  assert.ok(html.includes('.btn-group'), 'group has medium size');
+  assert.ok(html.includes('.btn-formats'), 'formats has medium size');
+});
+
 test('formats and refs buttons are red', () => {
   const { api, out } = loadRender('renderClient');
   api.renderClient();
