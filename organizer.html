@@ -184,6 +184,8 @@
   .script-mode.on { background:#e8e8ec; color:#0c0c0e; }
   .script-photo img { display:block; width:100%; height:auto; border-radius:10px; }
   .pdf-name { font-weight:600; margin-bottom:8px; word-break:break-all; }
+  .pdf-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .pdf-head .pdf-name { flex:1; min-width:0; }
   .pdf-viewer { width:100%; height:70vh; border:1px solid var(--line); border-radius:10px; background:#fff; }
   .constructor-wrap { overflow-x:auto; }
   .constructor-table { width:100%; border-collapse:collapse; table-layout:fixed; background:var(--card); }
@@ -916,7 +918,7 @@
         + '<button class="script-mode' + (scriptMode === 'constructor' ? ' on' : '') + '" data-action="setScriptMode" data-mode="constructor">конструктор сценария</button>'
         + '<button class="script-mode' + (scriptMode === 'pdf' ? ' on' : '') + '" data-action="setScriptMode" data-mode="pdf">вставить PDF</button></div>';
       if (scriptMode === 'photo') h += '<div class="plot-box script-photo">' + (f.scriptImage ? '<img src="' + esc(f.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
-      else if (scriptMode === 'pdf') h += '<div class="plot-box script-pdf">' + (f.scriptPdf ? '<div class="pdf-name">' + esc(f.scriptPdfName || 'Сценарий.pdf') + '</div><iframe class="pdf-viewer" src="' + esc(f.scriptPdf) + '" title="' + esc(f.scriptPdfName || 'Сценарий PDF') + '"></iframe><button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
+      else if (scriptMode === 'pdf') h += '<div class="plot-box script-pdf">' + (f.scriptPdf ? '<div class="pdf-head"><div class="pdf-name">' + esc(f.scriptPdfName || 'Сценарий.pdf') + '</div><button class="btn btn-ghost ref-collapse" data-action="toggleScriptPdfCollapse" title="' + (f.scriptPdfCollapsed ? 'Развернуть PDF' : 'Свернуть PDF') + '">' + (f.scriptPdfCollapsed ? '▸' : '▾') + '</button></div>' + (f.scriptPdfCollapsed ? '' : '<iframe class="pdf-viewer" src="' + esc(f.scriptPdf) + '" title="' + esc(f.scriptPdfName || 'Сценарий PDF') + '"></iframe>') + '<button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
       else if (scriptMode === 'constructor') {
         var cr = ensureConstructorRows(f);
         h += '<div class="constructor-wrap"><table class="constructor-table"><thead><tr><th>номер</th><th>локация</th><th>план</th><th>что в кадре</th><th>звук</th><th>допы</th></tr></thead><tbody>';
@@ -1087,7 +1089,7 @@
       if (scriptMode === 'photo') {
         h += '<div class="plot-box script-photo">' + (v.scriptImage ? '<img src="' + esc(v.scriptImage) + '" data-action="openImg"><button class="rm" data-action="delScriptPhoto">убрать фото сценария</button>' : '<button class="add-img" data-action="addScriptPhoto">＋ фотку</button>') + '</div>';
       } else if (scriptMode === 'pdf') {
-        h += '<div class="plot-box script-pdf">' + (v.scriptPdf ? '<div class="pdf-name">' + esc(v.scriptPdfName || 'Сценарий.pdf') + '</div><iframe class="pdf-viewer" src="' + esc(v.scriptPdf) + '" title="' + esc(v.scriptPdfName || 'Сценарий PDF') + '"></iframe><button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
+        h += '<div class="plot-box script-pdf">' + (v.scriptPdf ? '<div class="pdf-head"><div class="pdf-name">' + esc(v.scriptPdfName || 'Сценарий.pdf') + '</div><button class="btn btn-ghost ref-collapse" data-action="toggleScriptPdfCollapse" title="' + (v.scriptPdfCollapsed ? 'Развернуть PDF' : 'Свернуть PDF') + '">' + (v.scriptPdfCollapsed ? '▸' : '▾') + '</button></div>' + (v.scriptPdfCollapsed ? '' : '<iframe class="pdf-viewer" src="' + esc(v.scriptPdf) + '" title="' + esc(v.scriptPdfName || 'Сценарий PDF') + '"></iframe>') + '<button class="rm" data-action="delScriptPdf">убрать PDF</button>' : '<button class="add-img" data-action="addScriptPdf">＋ вставить PDF сценария</button>') + '</div>';
       } else if (scriptMode === 'constructor') {
         var cr = ensureConstructorRows(v);
         h += '<div class="constructor-wrap"><table class="constructor-table"><thead><tr><th>номер</th><th>локация</th><th>план</th><th>что в кадре</th><th>звук</th><th>допы</th></tr></thead><tbody>';
@@ -1438,7 +1440,8 @@
     else if (a === 'addScriptPhoto') { var v = findScenario(route.videoId || route.formatId); pendingImage = { videoId: v ? v.id : '', kind: 'scriptPhoto' }; imgInput.click(); }
     else if (a === 'delScriptPhoto') { var v = findScenario(route.videoId || route.formatId); if (v) { v.scriptImage = ''; save(); render(); } }
     else if (a === 'addScriptPdf') { pdfInput.click(); }
-    else if (a === 'delScriptPdf') { var v = findScenario(route.videoId || route.formatId); if (v) { v.scriptPdf = ''; v.scriptPdfName = ''; save(); render(); } }
+    else if (a === 'toggleScriptPdfCollapse') { var v = findScenario(route.videoId || route.formatId); if (v) { v.scriptPdfCollapsed = !v.scriptPdfCollapsed; save(); render(); } }
+    else if (a === 'delScriptPdf') { var v = findScenario(route.videoId || route.formatId); if (v) { v.scriptPdf = ''; v.scriptPdfName = ''; v.scriptPdfCollapsed = false; save(); render(); } }
     else if (a === 'addScriptImg') {
       pendingImage = { videoId: btn.dataset.id, rowId: btn.dataset.row, script: true };
       imgInput.click();

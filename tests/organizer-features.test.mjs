@@ -66,6 +66,8 @@ test('scenario PDF: separate mode, pdf input, embedded viewer, remove PDF', () =
   assert.ok(html.includes('data-action="addScriptPdf"'));
   assert.ok(html.includes('data-action="delScriptPdf"'));
   assert.ok(html.includes('class="pdf-viewer"'));
+  assert.ok(html.includes('data-action="toggleScriptPdfCollapse"'));
+  assert.ok(html.includes("a === 'toggleScriptPdfCollapse'"));
   assert.ok(html.includes('readAsDataURL'));
 });
 
