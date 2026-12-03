@@ -107,6 +107,12 @@ test('formats and refs buttons are red', () => {
   assert.ok(refsButton.includes('btn-add'), refsButton);
 });
 
+test('shooting day inputs use dark fields with readable text', () => {
+  assert.ok(html.includes('.day-item input, .day-item textarea, .day-title'), html);
+  assert.ok(html.includes('background:#101014'), html);
+  assert.ok(html.includes('color:var(--fg)'), html);
+});
+
 test('format bar opens scenario hub with scenario, reference, script and storyboard', () => {
   const { api, out } = loadRender('renderFormat');
   api.renderFormat();
