@@ -1821,8 +1821,8 @@
 
   // Ctrl-V: вставить картинку из буфера
   function newFrameTarget() {
-    if (route.screen !== 'video') return null;
-    var v = findVideo(route.videoId); if (!v) return null;
+    if (route.screen !== 'video' && route.screen !== 'format') return null;
+    var v = findScenario(route.videoId || route.formatId); if (!v) return null;
     if (currentTab === 'story') {
       v.storyboard = v.storyboard || [];
       var id = uid();
@@ -1835,7 +1835,7 @@
     return { videoId: v.id, rowId: sid, script: true };
   }
   document.addEventListener('paste', function (e) {
-    if (route.screen !== 'video') return;
+    if (!pendingImage && route.screen !== 'video' && route.screen !== 'format') return;
     if (!e.clipboardData) return;
     var items = e.clipboardData.items || [];
     var file = null;
