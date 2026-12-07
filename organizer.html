@@ -430,6 +430,14 @@
       return null;
     }
   }
+  function formatNumberWithDots(value) {
+    var s = String(value == null ? '' : value).trim();
+    if (!/^-?\d+$/.test(s)) return s;
+    var negative = s.charAt(0) === '-';
+    var digits = negative ? s.slice(1) : s;
+    var formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return negative ? '-' + formatted : formatted;
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
@@ -740,8 +748,8 @@
       + '<button class="btn-del" data-action="removeRefItem" data-id="' + esc(item.id) + '" title="Удалить бокс">✕</button><button class="btn btn-ghost ref-collapse" data-action="toggleRefCollapse" data-id="' + esc(item.id) + '" title="Свернуть">' + (collapsed ? '▸' : '▾') + '</button></div>';
     if (!collapsed) {
       h += '<div class="ref-stats">'
-        + '<span>👁</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="views" value="' + esc(item.views || '') + '" placeholder="просмотры">'
-        + '<span>👤</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="followers" value="' + esc(item.followers || '') + '" placeholder="подписчики">'
+        + '<span>👁</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="views" value="' + esc(formatNumberWithDots(item.views || '')) + '" placeholder="просмотры">'
+        + '<span>👤</span><input class="ref-stat-input" data-bind="ref" data-id="' + esc(item.id) + '" data-field="followers" value="' + esc(formatNumberWithDots(item.followers || '')) + '" placeholder="подписчики">'
         + '</div>'
         + '<div class="ref-answer"><span>Снимается за час</span><span class="ref-answer-btns">'
         + '<button class="ref-answer-btn yes' + (canHour ? ' on' : '') + '" data-action="toggleCanShootOneHour" data-value="true" data-id="' + esc(item.id) + '">Да</button>'
@@ -1542,7 +1550,13 @@
         return (x.items || []).some(function (i) { return i.id === el.dataset.id; });
       })[0];
       var item = r ? r.items.filter(function (i) { return i.id === el.dataset.id; })[0] : null;
-      if (item) { item[el.dataset.field] = el.value; save(); }
+      if (item) {
+        var val = el.value;
+        if ((el.dataset.field === 'views' || el.dataset.field === 'followers') && /^-?\d[\d.]*$/.test(val.trim())) {
+          val = formatNumberWithDots(val.replace(/\./g, '')); el.value = val;
+        }
+        item[el.dataset.field] = val; save();
+      }
     }
     else if (el.dataset.bind === 'dayItem') {
       var d = findShootingDay(route.dayId);

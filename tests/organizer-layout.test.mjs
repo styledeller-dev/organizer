@@ -43,7 +43,7 @@ function loadRender(name, sandbox = {}) {
     normalizeUrl: s => s || '',
     ...sandbox
   };
-  const dependencies = name === 'renderFormats' ? '\n' + extractFn('renderFormatRow') : '';
+  const dependencies = name === 'renderFormats' ? '\n' + extractFn('renderFormatRow') : name === 'renderRefItem' ? '\n' + extractFn('formatNumberWithDots') : '';
   vm.runInNewContext(extractFn(name) + dependencies + `\nglobalThis.__api = { ${name} };`, fullSandbox);
   return { api: fullSandbox.__api, out };
 }
@@ -105,6 +105,25 @@ test('formats and refs buttons are red', () => {
   const refsButton = out.html.slice(out.html.indexOf('data-action="showRefs"') - 60, out.html.indexOf('data-action="showRefs"') + 30);
   assert.ok(formatsButton.includes('btn-add'), formatsButton);
   assert.ok(refsButton.includes('btn-add'), refsButton);
+});
+
+test('numbers use dots as thousands separators', () => {
+  const { api } = loadRender('formatNumberWithDots');
+  assert.equal(api.formatNumberWithDots('1000'), '1.000');
+  assert.equal(api.formatNumberWithDots('10000'), '10.000');
+  assert.equal(api.formatNumberWithDots('100000'), '100.000');
+  assert.equal(api.formatNumberWithDots('1000000'), '1.000.000');
+  assert.equal(api.formatNumberWithDots('1000300'), '1.000.300');
+  assert.equal(api.formatNumberWithDots('1001000'), '1.001.000');
+  assert.equal(api.formatNumberWithDots('999'), '999');
+  assert.equal(api.formatNumberWithDots('696 тыс.'), '696 тыс.');
+});
+
+test('ref views and followers render formatted numbers', () => {
+  const { api } = loadRender('renderRefItem');
+  const itemHtml = api.renderRefItem({ id: 'i', url: '', views: '15291232', followers: '26400', format: '', hook: '', adaptation: '', comments: '', collapsed: false, canShootOneHour: false, profileAccount: false }, 1);
+  assert.ok(itemHtml.includes('15.291.232'), itemHtml);
+  assert.ok(itemHtml.includes('26.400'), itemHtml);
 });
 
 test('shooting day inputs use dark fields with readable text', () => {
