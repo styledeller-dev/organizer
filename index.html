@@ -923,7 +923,7 @@
     var h = '<div class="topbar"><button class="btn btn-back" data-action="backFormats">← Назад</button><div class="title">Формат</div></div>';
     h += '<div class="plot-box format-name-box"><label>Название формата</label><input data-bind="formatName" data-id="' + esc(f.id) + '" value="' + esc(f.name || '') + '" placeholder="Шоу, комменты, ..."></div>';
     h += '<div class="plot-box"><label>суть формата</label><textarea data-bind="plot" data-id="' + esc(f.id) + '" placeholder="о чём формат в двух словах?">' + esc(f.plot || '') + '</textarea></div>';
-    h += '<div class="plot-box ref-box"><label>Референс</label><input data-bind="reference" data-id="' + esc(f.id) + '" value="' + esc(f.reference || '') + '" placeholder="Ссылка на видео-референс…">' + (normalizeUrl(f.reference) ? '<a class="ref-link" href="' + esc(normalizeUrl(f.reference)) + '" target="_blank" rel="noopener">' + esc(f.reference) + '</a>' : '') + '</div>';
+    h += '<div class="plot-box ref-box"><label>Референс</label>' + (normalizeUrl(f.reference) ? '<a class="ref-link ref-link-long ref-url-link" href="' + esc(normalizeUrl(f.reference)) + '" target="_blank" rel="noopener">' + esc(f.reference) + '</a>' : '<input data-bind="reference" data-id="' + esc(f.id) + '" value="' + esc(f.reference || '') + '" placeholder="Ссылка на видео-референс…">') + '</div>';
     h += '<div class="tabs"><button class="' + (currentTab === 'script' ? 'on' : '') + '" data-action="setTab" data-t="script">Сценарий</button><button class="' + (currentTab === 'story' ? 'on' : '') + '" data-action="setTab" data-t="story">Раскадровка</button></div>';
     if (currentTab === 'script') {
       var scriptMode = f.scriptMode || 'manual';
@@ -1536,6 +1536,7 @@
     }
     else if (el.dataset.bind === 'reference') {
       var v = findScenario(el.dataset.id); v.reference = el.value; save();
+      if (e.inputType === 'insertFromPaste' && (el.value || '').trim()) render();
     }
     else if (el.dataset.bind === 'day') {
       var d = findShootingDay(el.dataset.id);
@@ -1556,6 +1557,7 @@
           val = formatNumberWithDots(val.replace(/\./g, '')); el.value = val;
         }
         item[el.dataset.field] = val; save();
+        if (el.dataset.field === 'url' && e.inputType === 'insertFromPaste' && (val || '').trim()) render();
       }
     }
     else if (el.dataset.bind === 'dayItem') {

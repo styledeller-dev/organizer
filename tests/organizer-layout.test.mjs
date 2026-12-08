@@ -132,6 +132,18 @@ test('shooting day inputs use dark fields with readable text', () => {
   assert.ok(html.includes('color:var(--fg)'), html);
 });
 
+test('inserted reference URLs render as red links instead of editable inputs', () => {
+  const refItem = loadRender('renderRefItem');
+  const itemHtml = refItem.api.renderRefItem({ id: 'i', url: 'https://example.com/video', views: '', followers: '', format: '', hook: '', adaptation: '', comments: '', collapsed: true }, 1);
+  assert.ok(itemHtml.includes('<a class="ref-link ref-link-long ref-url-link"'), itemHtml);
+  assert.ok(!itemHtml.includes('ref-url-input'), itemHtml);
+
+  const format = loadRender('renderFormat', { findFormat: () => ({ id: 'f', name: 'Формат', reference: 'https://example.com/format', script: [], storyboard: [] }) });
+  format.api.renderFormat();
+  assert.ok(format.out.html.includes('<a class="ref-link ref-link-long ref-url-link"') || format.out.html.includes('<a class="ref-link"'), format.out.html);
+  assert.ok(!format.out.html.includes('data-bind="reference"'), format.out.html);
+});
+
 test('format bar opens scenario hub with scenario, reference, script and storyboard', () => {
   const { api, out } = loadRender('renderFormat');
   api.renderFormat();
